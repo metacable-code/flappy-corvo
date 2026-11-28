@@ -3642,7 +3642,7 @@ const bibWrap = document.getElementById('bibwrap'); let bibFrame = null;
 function startBib() {
   menuEl.classList.add('hidden'); homeBtn.classList.add('hidden'); GAME = 'bib'; bibWrap.classList.remove('hidden');
   bibFrame = document.createElement('iframe'); bibFrame.setAttribute('allow', 'autoplay');
-  bibFrame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(BIB_B64), c => c.charCodeAt(0))); bibWrap.appendChild(bibFrame);
+  bibFrame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(BIB_B64), c => c.charCodeAt(0))).replace('</body>', '<script src="natal.js"><\/script></body>'); bibWrap.appendChild(bibFrame);
 }
 function closeBib() { bibWrap.classList.add('hidden'); if (bibFrame) { bibFrame.remove(); bibFrame = null; } openMenu(); }
 window.addEventListener('message', e => {
@@ -3692,5 +3692,6 @@ document.addEventListener('visibilitychange', musSync);
 setInterval(musSync, 600);
 
 </script>
+<!-- NATAL_OK --><script src="natal.js"></script>
 </body>
 </html>
