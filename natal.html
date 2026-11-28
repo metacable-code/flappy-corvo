@@ -183,7 +183,7 @@ async function top10(game, score, dur, el, unit) {
   el.textContent = 'A carregar o top…';
   try {
     const r = await fetch(API + '/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData: tg.initData, score: score, dur: Math.round(dur || 0), game: game,
+      body: JSON.stringify({ initData: tg.initData, score: score, dur: Math.round((dur || 0) * 1000), game: game,
                              chat: (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '' }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
