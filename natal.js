@@ -54,7 +54,7 @@
   const N = zen ? 45 : 70;
   for (let i = 0; i < N; i++) flocos.push({ x: Math.random() * 1000, y: Math.random() * 1000, r: 0.8 + Math.random() * 2.4, v: 0.25 + Math.random() * 0.8, f: Math.random() * 6.28 });
   function escondido() {  // no index, quando um jogo corre num iframe (que já tem a sua neve), não duplica
-    try { return NO_INDEX && typeof GAME !== 'undefined' && (GAME === 'bib' || GAME === 'herois' || GAME === 'zen'); } catch (e) { return false; }
+    try { return NO_INDEX && typeof GAME !== 'undefined' && (GAME === 'bib' || GAME === 'herois' || GAME === 'zen' || GAME === 'natal'); } catch (e) { return false; }
   }
   let ult = performance.now();
   function neve(ag) {
@@ -81,6 +81,7 @@
   const st = document.createElement('style');
   st.textContent =
     '#menu h1:before{content:"🎄 "}#menu h1:after{content:" 🎄"}' +
+    '#menu{max-height:calc(100vh - 16px);overflow-y:auto;touch-action:pan-y;box-sizing:border-box}' +
     '#natal_luzes{display:flex;justify-content:space-between;margin:-4px 6px 6px;height:14px}' +
     '#natal_luzes i{width:9px;height:12px;border-radius:50% 50% 45% 45%;display:block;animation:nl 1.6s infinite}' +
     '#natal_luzes i:nth-child(4n+1){background:#ff3b4e;animation-delay:0s}#natal_luzes i:nth-child(4n+2){background:#ffd25a;animation-delay:.4s}' +
@@ -95,6 +96,28 @@
     if (h1) h1.parentNode.insertBefore(luz, h1);
     if (p) p.textContent = 'Edição de Natal · escolhe o jogo';
   }
+
+  /* ---------- botão 🎄 Jogos de Natal (natal.html num iframe, como o Zen) ---------- */
+  try {
+    const info = document.getElementById('m_info');
+    const bt = document.createElement('button');
+    bt.className = 'gbtn'; bt.id = 'm_natal';
+    bt.innerHTML = '<span class="ge">🎄</span><span><b>Jogos de Natal</b><small>Consoada Express · Árvore de Livros · Bolas de Neve · Calendário do Advento · Amigo Secreto</small></span>';
+    bt.style.cssText = 'border-color:#ffd25a;background:linear-gradient(135deg,rgba(122,16,32,.55),rgba(20,70,40,.55))';
+    if (info) info.parentNode.insertBefore(bt, info);
+    let natFrame = null;
+    const fechar = function () { bibWrap.classList.add('hidden'); if (natFrame) { natFrame.remove(); natFrame = null; } openMenu(); };
+    bt.addEventListener('click', function () {
+      menuEl.classList.add('hidden'); homeBtn.classList.add('hidden'); GAME = 'natal'; bibWrap.classList.remove('hidden');
+      natFrame = document.createElement('iframe'); natFrame.setAttribute('allow', 'autoplay');
+      natFrame.src = 'natal.html?v=' + Date.now(); bibWrap.appendChild(natFrame);
+    });
+    window.addEventListener('message', function (e) {
+      const d = e.data; if (!d || !d.natal || !natFrame || e.source !== natFrame.contentWindow) return;
+      if (d.natal === 'coins' && d.n > 0 && d.n <= 2000) { WAL.c += d.n | 0; walSave(true); }
+      else if (d.natal === 'exit') fechar();
+    });
+  } catch (e) {}
 
   /* ---------- música de Natal (natal.mp3 ao lado do index.html, se existir) ---------- */
   try {

@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jogos de Natal do Corvo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#0b1430;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
+  font-family:Georgia,'Times New Roman',serif;color:#fff6e8}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.hidden{display:none!important}
+button{font-family:inherit}
+#hub{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:calc(14px + env(safe-area-inset-top)) 14px 30px;box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 0%,#24407a 0%,#0b1430 65%);z-index:5}
+#hub h1{text-align:center;margin:6px 0 2px;font-size:28px;color:#ffd25a;text-shadow:0 2px 0 #7a1020,0 0 18px rgba(255,210,90,.4)}
+#hub .sub{text-align:center;opacity:.8;font-size:14px;margin-bottom:12px}
+#hub .wal{text-align:center;font-size:14px;color:#ffd25a;margin-bottom:10px}
+.card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:rgba(20,30,70,.82);border:1px solid rgba(255,210,90,.35);
+  border-radius:16px;padding:12px;margin:0 0 10px;color:#fff6e8;cursor:pointer;box-shadow:0 4px 0 rgba(122,16,32,.55)}
+.card:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(122,16,32,.55)}
+.card .e{font-size:34px;width:44px;text-align:center}
+.card b{display:block;font-size:18px;color:#ffd25a}
+.card small{display:block;font-size:13px;opacity:.85;line-height:1.35;margin-top:2px}
+.card .rec{font-size:12px;color:#9fe0b0;margin-top:3px}
+#back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:9;height:38px;min-width:38px;border-radius:14px;
+  background:rgba(10,20,50,.7);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:56px;right:12px;z-index:8;display:flex;justify-content:space-between;
+  align-items:center;pointer-events:none;font-size:16px;text-shadow:0 2px 3px #000}
+#hud b{font-size:22px;color:#ffd25a}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,340px);max-height:86vh;overflow-y:auto;touch-action:pan-y;
+  background:rgba(12,20,50,.95);border:2px solid #ffd25a;border-radius:18px;padding:16px;box-sizing:border-box;z-index:10;text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 8px;color:#ffd25a;font-size:24px}
+.panel p{margin:6px 0;font-size:15px;line-height:1.45}
+.big{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:0;font-size:17px;font-weight:bold;color:#3a0a12;
+  background:linear-gradient(#ffe08a,#e8a92e);box-shadow:0 4px 0 #8a5a10}
+.btn2{display:block;width:100%;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.3);font-size:15px;color:#fff;background:rgba(255,255,255,.08)}
+.scores{display:flex;justify-content:space-around;margin:8px 0}
+.scores div{font-size:13px;opacity:.85}.scores b{display:block;font-size:30px;color:#ffd25a;opacity:1}
+.top{margin-top:10px;font-size:13px;text-align:left}
+.top .row{display:flex;gap:8px;padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.top .row .nm{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.top .row.me{color:#ffd25a}
+.top .h{text-align:center;color:#ffd25a;margin:4px 0}
+/* calendario */
+#cal{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;z-index:6;padding:calc(56px + env(safe-area-inset-top)) 12px 30px;box-sizing:border-box;
+  background:radial-gradient(ellipse at 50% 0%,#5a1424 0%,#1a0a16 70%)}
+#cal h2{text-align:center;margin:0;color:#ffd25a}
+#cal .sub{text-align:center;opacity:.85;font-size:14px;margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jan{aspect-ratio:1/1.1;border-radius:12px;border:2px solid rgba(255,210,90,.5);display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:bold;color:#ffd25a;background:linear-gradient(135deg,#2a5a3a,#173a26);position:relative}
+.jan:nth-child(3n){background:linear-gradient(135deg,#7a1424,#4a0a16)}.jan:nth-child(4n+1){background:linear-gradient(135deg,#24407a,#142650)}
+.jan.fechada{opacity:.45;filter:grayscale(.6)}.jan.hoje{box-shadow:0 0 14px #ffd25a;animation:pulsa 1.4s infinite}
+.jan.aberta{background:#f4ecd8;color:#7a1424;border-color:#ffd25a}.jan .ic{position:absolute;bottom:3px;right:5px;font-size:13px}
+@keyframes pulsa{50%{transform:scale(1.05)}}
+.opt{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
+.opt.ok{background:#2f7a45;border-color:#7fe0a0}.opt.ko{background:#7a1424;border-color:#ff8090}
+/* forca (bolas de neve) */
+#aim{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;font-size:14px;
+  background:rgba(10,20,50,.7);padding:6px 12px;border-radius:12px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="back" aria-label="Voltar">←</button>
+<div id="hud" class="hidden"><span id="hl"></span><span id="hr"></span></div>
+<div id="aim" class="hidden"></div>
+
+<div id="hub">
+  <h1>🎄 Jogos de Natal 🎄</h1>
+  <div class="sub">O Corvo tomou conta do Natal. Que Deus nos ajude.</div>
+  <div class="wal" id="wal"></div>
+  <button class="card" data-g="consoada"><span class="e">🎁</span><span><b>Consoada Express</b>
+    <small>As renas fizeram greve. Larga as prendas pelas chaminés, foge das gaivotas e do fumo.</small><span class="rec" id="r_consoada"></span></span></button>
+  <button class="card" data-g="arvore"><span class="e">🎄</span><span><b>Árvore de Livros</b>
+    <small>Empilha livros a tempo e constrói a árvore mais alta. A estrela vai no fim.</small><span class="rec" id="r_arvore"></span></span></button>
+  <button class="card" data-g="neve"><span class="e">❄️</span><span><b>Guerra de Bolas de Neve</b>
+    <small>O Corvo contra os pombos. Puxa para trás, aponta e larga. Cuidado com o vento.</small><span class="rec" id="r_neve"></span></span></button>
+  <button class="card" data-g="cal"><span class="e">📅</span><span><b>Calendário do Advento</b>
+    <small>Uma janela por dia até à consoada: quizzes, curiosidades, desafios e prendas.</small><span class="rec" id="r_cal"></span></span></button>
+  <button class="card" data-g="amigo"><span class="e">🎅</span><span><b>Amigo Secreto Literário</b>
+    <small>O Corvo sorteia pares no teu grupo: cada um recomenda um livro ao seu amigo secreto. Revelação na véspera de Natal.</small></span></button>
+</div>
+
+<div id="cal" class="hidden">
+  <h2>📅 Calendário do Advento</h2>
+  <div class="sub" id="calsub"></div>
+  <div class="grid" id="calgrid"></div>
+  <div class="top" id="caltop"></div>
+</div>
+
+<div id="intro" class="panel hidden"><h2 id="it"></h2><p id="ip"></p><button class="big" id="igo">Começar</button></div>
+<div id="over" class="panel hidden">
+  <h2 id="ot">Fim!</h2><p id="om"></p>
+  <div class="scores"><div>Pontos<b id="osc">0</b></div><div>Recorde<b id="obs">0</b></div></div>
+  <p id="oc" style="color:#ffd25a"></p>
+  <div class="top" id="otop"></div>
+  <button class="big" id="oagain">Outra vez</button><button class="btn2" id="ohub">🎄 Jogos de Natal</button>
+</div>
+<div id="dia" class="panel hidden"><h2 id="dt"></h2><div id="dc"></div><button class="btn2" id="dfecha">Fechar</button></div>
+<div id="amigo" class="panel hidden">
+  <h2>🎅 Amigo Secreto Literário</h2>
+  <p>1. Um admin do grupo escreve <b>/amigosecreto</b> no grupo.</p>
+  <p>2. Quem quiser entrar toca em <b>🎁 Quero participar</b>.</p>
+  <p>3. O Corvo sorteia e diz-te em privado quem é o teu amigo secreto (e o que ele gosta de ler).</p>
+  <p>4. Recomendas-lhe um livro com <b>/recomendo</b> no privado do Corvo.</p>
+  <p>5. Na véspera de Natal, o Corvo revela tudo no grupo.</p>
+  <button class="big" id="amigobot">Abrir o Corvo</button><button class="btn2" id="amigofecha">Fechar</button>
+</div>
+
+<script>
+'use strict';
+/* ================== base ================== */
+const IN_FRAME = window.parent !== window;
+const tg = (function () {  // dentro do menu usa o Telegram do menu (o iframe nao recebe os dados do Telegram)
+  try { const p = window.parent.Telegram && window.parent.Telegram.WebApp; if (IN_FRAME && p && p.initData) return p; } catch (e) {}
+  return window.Telegram && window.Telegram.WebApp;
+})();
+const API = 'https://rxbot-production-0047.up.railway.app';
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const W = 360, H = 640;
+let SC = 1, OX = 0, OY = 0;
+function resize() {
+  const r = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  cv.width = w * r; cv.height = h * r;
+  SC = Math.min(w / W, h / H); OX = (w - W * SC) / 2; OY = (h - H * SC) / 2;
+  ctx.setTransform(r * SC, 0, 0, r * SC, r * OX, r * OY);
+}
+resize(); addEventListener('resize', resize);
+function toLocal(ev) { return { x: (ev.clientX - OX) / SC, y: (ev.clientY - OY) / SC }; }
+const ls = { g(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+             s(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function best(g) { return +ls.g('natal_best_' + g, 0) || 0; }
+function setBest(g, v) { if (v > best(g)) { ls.s('natal_best_' + g, v); return true; } return false; }
+let ganhoTotal = 0;
+function moedas(n) {
+  n = n | 0; if (n <= 0) return;
+  ganhoTotal += n;
+  if (IN_FRAME) { try { window.parent.postMessage({ natal: 'coins', n: n }, '*'); } catch (e) {} }
+  else ls.s('natal_moedas_sem_menu', (+ls.g('natal_moedas_sem_menu', 0) || 0) + n);
+}
+function stats() { try { return JSON.parse(ls.g('natal_stats', '{}')) || {}; } catch (e) { return {}; } }
+function setStat(k, v) { const s = stats(); if (!(s[k] >= v)) { s[k] = v; ls.s('natal_stats', JSON.stringify(s)); } }
+/* som simples */
+let AC = null;
+function beep(f, d, tp, v) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = tp || 'triangle'; o.frequency.value = f; g.gain.value = v || 0.08;
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (d || 0.15));
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.15));
+  } catch (e) {}
+}
+function sino() { [988, 1319, 1568].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sine', 0.06), i * 70)); }
+/* o ser escolhido no Flappy (com gorro) vindo do menu; senao um corvo desenhado aqui */
+const SER = ls.g('corvo_p', 'corvo') || 'corvo';
+function corvo(c, x, y, s, rot, asa) {
+  try {
+    if (IN_FRAME && typeof window.parent.drawChar === 'function') {
+      window.parent.drawChar(c, SER === 'god' ? 'corvo' : SER, x, y, { s: s, rot: rot || 0, w: asa || 0, m: 0, tt: 0, glow: false });
+      return;
+    }
+  } catch (e) {}
+  c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
+  c.fillStyle = '#1a1424'; c.beginPath(); c.ellipse(0, 0, 16, 11, 0, 0, 6.283); c.fill();
+  c.beginPath(); c.arc(12, -8, 8, 0, 6.283); c.fill();
+  c.fillStyle = '#d9a441'; c.beginPath(); c.moveTo(18, -9); c.lineTo(28, -6); c.lineTo(18, -4); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(14, -10, 2.4, 0, 6.283); c.fill();
+  c.fillStyle = '#2a2145'; c.beginPath(); c.moveTo(-4, -2); c.quadraticCurveTo(-14, -18 - (asa || 0) * 8, -22, -4); c.fill();
+  c.fillStyle = '#d4142f'; c.beginPath(); c.moveTo(5, -14); c.quadraticCurveTo(10, -28, 22, -26); c.quadraticCurveTo(17, -18, 19, -13); c.fill();
+  c.fillStyle = '#fff'; c.fillRect(4, -15, 16, 4); c.beginPath(); c.arc(22, -26, 3, 0, 6.283); c.fill();
+  c.restore();
+}
+/* top 10 (mesmo servidor do Flappy) */
+async function top10(game, score, dur, el, unit) {
+  el.textContent = '';
+  if (!tg || !tg.initData) { el.textContent = 'Abre pelo Telegram para veres o top.'; return; }
+  el.textContent = 'A carregar o top…';
+  try {
+    const r = await fetch(API + '/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: tg.initData, score: score, dur: Math.round(dur || 0), game: game,
+                             chat: (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '' }) });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if ((d.game || '') !== game || !d.top) { el.textContent = '🏆 O top deste jogo ainda não está ligado no servidor.'; return; }
+    el.textContent = '';
+    const h = document.createElement('div'); h.className = 'h'; h.textContent = '🏆 TOP 10'; el.appendChild(h);
+    const med = ['🥇', '🥈', '🥉'];
+    if (!d.top.length) { const e = document.createElement('div'); e.style.textAlign = 'center'; e.textContent = 'Ainda ninguém jogou. Sê o primeiro!'; el.appendChild(e); }
+    d.top.slice(0, 10).forEach((t, i) => {
+      const row = document.createElement('div'); row.className = 'row' + (t.me ? ' me' : '');
+      const a = document.createElement('span'); a.textContent = med[i] || (i + 1) + '.';
+      const b = document.createElement('span'); b.className = 'nm'; b.textContent = t.name || t.n || '?';
+      const c = document.createElement('span'); c.textContent = (t.score != null ? t.score : t.s) + (unit || '');
+      row.append(a, b, c); el.appendChild(row);
+    });
+    if (d.you && d.you.rank > 10) { const row = document.createElement('div'); row.className = 'row me'; row.textContent = '#' + d.you.rank + ' Tu · ' + d.you.best + (unit || ''); el.appendChild(row); }
+  } catch (e) { el.textContent = '🏆 Top indisponível agora.'; }
+}
+
+/* ================== navegação ================== */
+let JOGO = null, ultimo = performance.now(), T = 0;
+const hub = $('hub'), hud = $('hud');
+function refreshHub() {
+  $('r_consoada').textContent = best('consoada') ? '🏆 Recorde: ' + best('consoada') + ' prendas' : '';
+  $('r_arvore').textContent = best('arvore') ? '🏆 Recorde: ' + best('arvore') + ' livros' : '';
+  $('r_neve').textContent = best('neve') ? '🏆 Recorde: ' + best('neve') + ' pontos' : '';
+  const ab = abertas().length; $('r_cal').textContent = ab ? '🗓 Janelas abertas: ' + ab + '/24' : '';
+  $('wal').textContent = ganhoTotal ? '🪙 Ganhaste ' + ganhoTotal + ' moedas nesta visita' : '';
+}
+function irHub() {
+  JOGO = null; ['intro', 'over', 'dia', 'amigo', 'cal', 'aim'].forEach(i => $(i).classList.add('hidden'));
+  hud.classList.add('hidden'); hub.classList.remove('hidden'); refreshHub();
+}
+$('back').addEventListener('click', () => {
+  if (!hub.classList.contains('hidden')) {
+    if (IN_FRAME) { try { window.parent.postMessage({ natal: 'exit' }, '*'); } catch (e) {} } else history.back();
+  } else irHub();
+});
+document.querySelectorAll('.card').forEach(b => b.addEventListener('click', () => abrir(b.dataset.g)));
+$('ohub').addEventListener('click', irHub);
+$('oagain').addEventListener('click', () => { $('over').classList.add('hidden'); comecar(JOGO.id); });
+$('igo').addEventListener('click', () => { $('intro').classList.add('hidden'); JOGO.ativo = true; T0 = performance.now(); });
+$('amigofecha').addEventListener('click', irHub);
+$('amigobot').addEventListener('click', () => {
+  const u = 'https://t.me/torredotombobot?start=amigo';
+  try { if (tg && tg.openTelegramLink) { tg.openTelegramLink(u); return; } } catch (e) {}
+  window.open(u, '_blank');
+});
+let T0 = 0;
+const INTRO = {
+  consoada: ['🎁 Consoada Express', 'As renas estão em greve e o Corvo é o Pai Natal de serviço.<br>Toca no ecrã para largar uma prenda. Acerta nas chaminés!<br>💨 O vento desvia as prendas · 🐦 as gaivotas roubam-nas · 🔥 chaminé a fumegar queima-as.<br>Cada chaminé sem prenda custa um ❤️.'],
+  arvore: ['🎄 Árvore de Livros', 'Toca para largar o livro em cima da pilha.<br>O que ficar de fora cai. Encaixe perfeito = ✨ bónus e o livro não encolhe.<br>Faz a árvore mais alta que conseguires.'],
+  neve: ['❄️ Guerra de Bolas de Neve', 'Os pombos atacaram o forte do Corvo!<br>Arrasta para trás (como uma fisga), aponta e larga.<br>Olha para o vento 💨. Deita abaixo o forte deles antes que eles deitem o teu.']
+};
+function abrir(g) {
+  if (g === 'cal') { hub.classList.add('hidden'); mostrarCal(); return; }
+  if (g === 'amigo') { $('amigo').classList.remove('hidden'); return; }
+  comecar(g, true);
+}
+function comecar(g, intro) {
+  hub.classList.add('hidden'); hud.classList.remove('hidden');
+  JOGO = G[g](); JOGO.id = g; JOGO.ativo = false;
+  if (intro || !ls.g('natal_viu_' + g)) {
+    ls.s('natal_viu_' + g, '1');
+    $('it').textContent = INTRO[g][0]; $('ip').innerHTML = INTRO[g][1]; $('intro').classList.remove('hidden');
+  } else { JOGO.ativo = true; T0 = performance.now(); }
+}
+function fim(pts, txt, unit, extra) {
+  JOGO.ativo = false; JOGO.acabou = true;
+  const g = JOGO.id, rec = setBest(g, pts);
+  setStat(g, pts);
+  const c = Math.round(pts * (g === 'neve' ? 0.2 : g === 'arvore' ? 2 : 3));
+  moedas(c);
+  $('ot').textContent = rec && pts > 0 ? '🎉 Recorde novo!' : 'Fim!';
+  $('om').innerHTML = txt || '';
+  $('osc').textContent = pts + (unit || ''); $('obs').textContent = best(g) + (unit || '');
+  $('oc').textContent = c ? '+' + c + ' 🪙 moedas' : '';
+  setTimeout(() => $('over').classList.remove('hidden'), 700);
+  top10('n_' + g, pts, (performance.now() - T0) / 1000, $('otop'), unit || '');
+  if (rec && pts > 0) sino();
+}
+function setHud(l, r) { $('hl').innerHTML = l; $('hr').innerHTML = r; }
+
+/* input */
+const PT = { down: false, x: 0, y: 0, sx: 0, sy: 0 };
+cv.addEventListener('pointerdown', ev => {
+  const p = toLocal(ev); PT.down = true; PT.x = PT.sx = p.x; PT.y = PT.sy = p.y;
+  if (JOGO && JOGO.ativo && JOGO.down) JOGO.down(p);
+});
+cv.addEventListener('pointermove', ev => { const p = toLocal(ev); PT.x = p.x; PT.y = p.y; if (JOGO && JOGO.ativo && JOGO.move && PT.down) JOGO.move(p); });
+addEventListener('pointerup', ev => { if (!PT.down) return; PT.down = false; const p = toLocal(ev); if (JOGO && JOGO.ativo && JOGO.up) JOGO.up(p); });
+
+/* fundo noturno comum */
+const ESTRELAS = Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: Math.random() * 360, s: Math.random() * 1.6 + 0.4, p: Math.random() * 6 }));
+function ceu(c1, c2) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1 || '#0b1430'); g.addColorStop(1, c2 || '#2a3a6a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const s of ESTRELAS) { ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(T * 0.02 + s.p)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, s.s, s.s); }
+  ctx.globalAlpha = 1;
+}
+function prenda(x, y, s, cor, laco) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = cor; ctx.fillRect(-8, -7, 16, 14);
+  ctx.fillStyle = laco; ctx.fillRect(-2, -7, 4, 14); ctx.fillRect(-8, -2, 16, 4);
+  ctx.beginPath(); ctx.ellipse(-4, -9, 4, 2.5, -0.5, 0, 6.283); ctx.ellipse(4, -9, 4, 2.5, 0.5, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function txt(t, x, y, sz, cor, al) {
+  ctx.font = 'bold ' + sz + 'px Georgia,serif'; ctx.textAlign = al || 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.65)';
+  ctx.strokeText(t, x, y); ctx.fillStyle = cor || '#fff'; ctx.fillText(t, x, y);
+}
+const POPS = [];
+function pop(t, x, y, cor) { POPS.push({ t: t, x: x, y: y, v: 0, a: 1, cor: cor || '#ffd25a' }); }
+function drawPops(dt) {
+  for (let i = POPS.length - 1; i >= 0; i--) {
+    const p = POPS[i]; p.y -= 0.7 * dt; p.a -= 0.018 * dt;
+    if (p.a <= 0) { POPS.splice(i, 1); continue; }
+    ctx.globalAlpha = p.a; txt(p.t, p.x, p.y, 18, p.cor); ctx.globalAlpha = 1;
+  }
+}
+
+/* ================== 1. CONSOADA EXPRESS ================== */
+const CENAS = [
+  { n: 'Lisboa', c1: '#0d1838', c2: '#3a4f8a', casas: ['#e8c26a', '#d9775a', '#8fb7d9', '#f2e3c2', '#c98fb0'], telha: '#b5452e' },
+  { n: 'Porto', c1: '#140f2a', c2: '#4a3a6a', casas: ['#d94a3a', '#f0c040', '#3a8fd9', '#4aa86a', '#e8e0d0'], telha: '#8a3020' },
+  { n: 'Aldeia na Serra', c1: '#0a1022', c2: '#506a8a', casas: ['#8a8070', '#9a9080', '#7a7262', '#a89c88', '#6e6656'], telha: '#5a4a3a', neve: true }
+];
+const G = {};
+G.consoada = function () {
+  const S = { px: 80, py: 120, vel: 2.0, casas: [], prendas: [], gaivotas: [], fumo: [], pts: 0, combo: 0, vidas: 3, cool: 0,
+              vento: 0, ventoT: 0, cena: 0, dist: 0, prox: 40, gT: 200 };
+  function novaCasa(x) {
+    const cen = CENAS[S.cena], w = rnd(70, 110), h = rnd(120, 260);
+    const ch = { dx: rnd(14, w - 34), w: 22, h: rnd(18, 34) };
+    const fumega = S.pts > 5 && Math.random() < Math.min(0.3, 0.1 + S.pts * 0.006);
+    const alvo = !fumega && (Math.random() < 0.6 || S.semAlvo >= 2);
+    S.semAlvo = alvo ? 0 : (S.semAlvo || 0) + 1;
+    S.casas.push({ x: x, w: w, h: h, cor: cen.casas[(Math.random() * cen.casas.length) | 0], cen: S.cena, ch: ch, fum: fumega, alvo: alvo, feita: false, falhou: false,
+                   jan: Math.floor(rnd(1, 4)) });
+  }
+  let x = 40; while (x < W + 200) { novaCasa(x); x += S.casas[S.casas.length - 1].w + rnd(24, 70); }
+  function largar() {
+    if (S.cool > 0) return;
+    S.cool = 22; beep(660, 0.08, 'square', 0.04);
+    const cores = [['#d4142f', '#ffd25a'], ['#2f8a45', '#fff'], ['#3a6ad9', '#ffd25a'], ['#ffd25a', '#d4142f']];
+    const k = cores[(Math.random() * cores.length) | 0];
+    S.prendas.push({ x: S.px + 4, y: S.py + 14, vx: 0.6, vy: 0.5, cor: k[0], laco: k[1], r: rnd(-0.3, 0.3) });
+  }
+  return {
+    down: largar,
+    step(dt) {
+      if (this.acabou) return;
+      S.vel = 2.0 + Math.min(2.0, S.pts * 0.03);
+      S.dist += S.vel * dt; S.cool -= dt;
+      S.py = 120 + Math.sin(T * 0.03) * 10;
+      S.ventoT -= dt; if (S.ventoT <= 0) { S.ventoT = rnd(300, 600); S.vento = S.pts < 4 ? 0 : rnd(-1, 1) * Math.min(1, 0.3 + S.pts * 0.02); }
+      for (const c of S.casas) c.x -= S.vel * dt;
+      const ult = S.casas[S.casas.length - 1];
+      if (ult.x + ult.w < W + 120) novaCasa(ult.x + ult.w + rnd(24, 70));
+      while (S.casas.length && S.casas[0].x + S.casas[0].w < -20) S.casas.shift();
+      // chamine que passou sem prenda
+      for (const c of S.casas) {
+        if (c.alvo && !c.feita && !c.falhou && c.x + c.ch.dx + c.ch.w < -10) {
+          c.falhou = true; S.vidas--; S.combo = 0; pop('❤️ -1', S.px, S.py + 40, '#ff6b7a'); beep(180, 0.25, 'sawtooth', 0.05);
+          if (S.vidas <= 0) fim(S.pts, 'Entregaste <b>' + S.pts + '</b> prendas antes de o Corvo desistir do Natal.', '');
+        }
+      }
+      // prendas
+      for (let i = S.prendas.length - 1; i >= 0; i--) {
+        const p = S.prendas[i];
+        // no ecra: a prenda segue com o Corvo (as casas e que andam para tras); o vento empurra-a
+        p.vy += 0.16 * dt; p.vx += S.vento * 0.02 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 0.05 * dt;
+        let tirar = false;
+        for (const c of S.casas) {
+          const topo = H - c.h, cx = c.x + c.ch.dx, chTop = topo - c.ch.h;
+          if (p.x > cx - 3 && p.x < cx + c.ch.w + 3 && p.y > chTop - 4 && p.y < chTop + 10) {
+            if (c.fum) { pop('🔥 Queimou! ❤️ -1', p.x, p.y - 10, '#ff9a3a'); S.combo = 0; S.vidas--; beep(140, 0.2, 'sawtooth', 0.05);
+              if (S.vidas <= 0) fim(S.pts, 'Entregaste <b>' + S.pts + '</b> prendas antes de o Corvo desistir do Natal.', ''); }
+            else if (!c.feita) {
+              c.feita = true; S.combo++; const g = 1 + Math.floor(S.combo / 3);
+              S.pts += g; pop('+' + g + (S.combo >= 3 ? ' combo ×' + S.combo : ''), p.x, p.y - 12); sino();
+              if (S.pts >= S.prox) { S.cena = (S.cena + 1) % CENAS.length; S.prox += 40; pop('🗺 ' + CENAS[S.cena].n, W / 2, 230, '#9fe0ff'); }
+            }
+            tirar = true; break;
+          }
+          if (p.x > c.x && p.x < c.x + c.w && p.y > topo) { tirar = true; S.combo = 0; break; }
+        }
+        for (const g of S.gaivotas) if (!g.cheia && Math.abs(p.x - g.x) < 18 && Math.abs(p.y - g.y) < 14) { g.cheia = true; tirar = true; pop('🐦 Roubada!', g.x, g.y - 14, '#ffffff'); beep(900, 0.1, 'square', 0.04); }
+        if (tirar || p.y > H + 20 || p.x < -30 || p.x > W + 30) S.prendas.splice(i, 1);
+      }
+      // gaivotas
+      S.gT -= dt;
+      if (S.gT <= 0 && S.pts >= 3) { S.gT = rnd(160, 320) - Math.min(100, S.pts * 2); S.gaivotas.push({ x: W + 20, y: rnd(190, 330), v: rnd(1.2, 2.2), f: 0, cheia: false }); }
+      for (let i = S.gaivotas.length - 1; i >= 0; i--) { const g = S.gaivotas[i]; g.x -= (g.v + S.vel * 0.4) * dt; g.f += 0.25 * dt; if (g.x < -30) S.gaivotas.splice(i, 1); }
+      // fumo
+      for (const c of S.casas) if (c.fum && Math.random() < 0.25 * dt) S.fumo.push({ x: c.x + c.ch.dx + 11, y: H - c.h - c.ch.h, a: 0.6, r: 6 });
+      for (let i = S.fumo.length - 1; i >= 0; i--) { const f = S.fumo[i]; f.x -= (S.vel * 0.85) * dt; f.y -= 0.6 * dt; f.r += 0.15 * dt; f.a -= 0.008 * dt; if (f.a <= 0) S.fumo.splice(i, 1); }
+      setHud('🎁 <b>' + S.pts + '</b>', '❤️'.repeat(Math.max(0, S.vidas)) + '<br><small>💨 ' + (Math.abs(S.vento) < 0.1 ? 'sem vento' : (S.vento > 0 ? '→' : '←').repeat(1 + Math.round(Math.abs(S.vento) * 2))) + '</small>');
+    },
+    draw() {
+      const cen = CENAS[S.cena];
+      ceu(cen.c1, cen.c2);
+      ctx.fillStyle = 'rgba(255,245,210,.9)'; ctx.beginPath(); ctx.arc(300, 70, 22, 0, 6.283); ctx.fill();
+      // casas
+      for (const c of S.casas) {
+        const cc = CENAS[c.cen], topo = H - c.h;
+        ctx.fillStyle = c.cor; ctx.fillRect(c.x, topo, c.w, c.h);
+        ctx.fillStyle = cc.telha; ctx.beginPath(); ctx.moveTo(c.x - 6, topo + 2); ctx.lineTo(c.x + c.w / 2, topo - 20); ctx.lineTo(c.x + c.w + 6, topo + 2); ctx.closePath(); ctx.fill();
+        if (cc.neve) { ctx.fillStyle = '#eef4ff'; ctx.beginPath(); ctx.moveTo(c.x - 6, topo + 2); ctx.lineTo(c.x + c.w / 2, topo - 20); ctx.lineTo(c.x + c.w + 6, topo + 2); ctx.lineTo(c.x + c.w / 2, topo - 12); ctx.closePath(); ctx.fill(); }
+        // janelas acesas
+        for (let j = 0; j < c.jan; j++) for (let k = 0; k < 3; k++) {
+          const wx = c.x + 10 + k * ((c.w - 30) / 2), wy = topo + 24 + j * 46;
+          if (wy + 22 > H) continue;
+          ctx.fillStyle = (j + k + (c.x | 0)) % 3 ? '#ffd98a' : '#2a2a3a'; ctx.fillRect(wx, wy, 12, 18);
+        }
+        // chamine
+        const chx = c.x + c.ch.dx, chy = topo - c.ch.h;
+        ctx.fillStyle = c.feita ? '#6a9a5a' : '#7a3a2a'; ctx.fillRect(chx, chy, c.ch.w, c.ch.h + 14);
+        ctx.fillStyle = '#4a2418'; ctx.fillRect(chx - 3, chy - 4, c.ch.w + 6, 6);
+        if (c.alvo && !c.feita) {  // chamine a espera de prenda: brilha e tem uma meia pendurada
+          const gl = ctx.createRadialGradient(chx + c.ch.w / 2, chy, 2, chx + c.ch.w / 2, chy, 26);
+          gl.addColorStop(0, 'rgba(255,210,90,' + (0.55 + 0.25 * Math.sin(T * 0.12)) + ')'); gl.addColorStop(1, 'rgba(255,210,90,0)');
+          ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(chx + c.ch.w / 2, chy, 26, 0, 6.283); ctx.fill();
+          ctx.fillStyle = '#d4142f'; ctx.fillRect(chx + c.ch.w - 2, chy + 6, 7, 10); ctx.fillRect(chx + c.ch.w - 2, chy + 13, 11, 5);
+          ctx.fillStyle = '#fff'; ctx.fillRect(chx + c.ch.w - 3, chy + 4, 9, 3);
+        }
+        if (c.feita) txt('✓', chx + c.ch.w / 2, chy - 8, 14, '#9fe0b0');
+      }
+      for (const f of S.fumo) { ctx.fillStyle = 'rgba(160,160,170,' + f.a + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
+      for (const g of S.gaivotas) {
+        ctx.save(); ctx.translate(g.x, g.y);
+        ctx.fillStyle = '#f2f4f8'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = '#d8dce6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -1); ctx.quadraticCurveTo(-2, -12 * Math.sin(g.f), 6, -1); ctx.stroke();
+        ctx.fillStyle = '#f0b030'; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-17, 2); ctx.lineTo(-11, 3); ctx.fill();
+        if (g.cheia) prenda(0, 9, 0.6, '#d4142f', '#ffd25a');
+        ctx.restore();
+      }
+      for (const p of S.prendas) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); prenda(0, 0, 0.8, p.cor, p.laco); ctx.restore(); }
+      // corvo com o saco
+      ctx.fillStyle = '#7a3a1a'; ctx.beginPath(); ctx.ellipse(S.px - 6, S.py + 16, 11, 9, 0, 0, 6.283); ctx.fill();
+      corvo(ctx, S.px, S.py, 1, Math.sin(T * 0.05) * 0.06, Math.sin(T * 0.3));
+      drawPops(1);
+      if (S.pts === 0 && !this.acabou) { txt('Toca para largar a prenda', W / 2, 290, 17, '#ffd25a'); txt('nas chaminés que brilham ✨', W / 2, 314, 15, '#fff'); }
+    }
+  };
+};
+
+/* ================== 2. ARVORE DE LIVROS ================== */
+G.arvore = function () {
+  const CORES = ['#2f8a45', '#d4142f', '#24407a', '#e8a92e', '#7a2a7a', '#1f6a4a', '#b5452e'];
+  const S = { pilha: [{ x: 80, w: 200, cor: '#5a3a1a' }], movel: null, cai: [], pts: 0, perf: 0, cam: 0, camAlvo: 0, dir: 1, vel: 2.2, festa: 0 };
+  const BH = 22, BASE = H - 70;
+  function novo() {
+    const t = S.pilha[S.pilha.length - 1];
+    S.vel = 2.2 + Math.min(3.5, S.pts * 0.09);
+    S.dir = Math.random() < 0.5 ? 1 : -1;
+    S.movel = { x: S.dir > 0 ? -t.w : W, w: t.w, cor: CORES[S.pts % CORES.length], bola: Math.random() < 0.6 };
+  }
+  novo();
+  function yDe(i) { return BASE - i * BH; }
+  return {
+    _s: S,
+    down() {
+      if (!S.movel || this.acabou) return;
+      const t = S.pilha[S.pilha.length - 1], m = S.movel;
+      const a = Math.max(m.x, t.x), b = Math.min(m.x + m.w, t.x + t.w);
+      if (b - a <= 0) {
+        S.cai.push({ x: m.x, y: yDe(S.pilha.length), w: m.w, cor: m.cor, vy: 0, r: 0 }); S.movel = null;
+        fim(S.pts, 'A tua árvore tem <b>' + S.pts + '</b> livros' + (S.perf ? ' e <b>' + S.perf + '</b> encaixes perfeitos' : '') + '.<br>⭐ A estrela foi para o topo!', '');
+        return;
+      }
+      let nx = a, nw = b - a;
+      if (Math.abs(m.x - t.x) < 4) { nx = t.x; nw = t.w; S.perf++; S.festa = 30; pop('✨ Perfeito!', W / 2, yDe(S.pilha.length) + S.cam - 20); sino(); }
+      else {
+        beep(440 + S.pts * 12, 0.08, 'triangle', 0.05);
+        const cx = m.x < t.x ? m.x : b, cw = m.w - nw;
+        S.cai.push({ x: cx, y: yDe(S.pilha.length), w: cw, cor: m.cor, vy: 0, r: 0, d: m.x < t.x ? -1 : 1 });
+      }
+      S.pilha.push({ x: nx, w: nw, cor: m.cor, bola: m.bola });
+      S.pts++; S.camAlvo = Math.max(0, (S.pilha.length - 14) * BH);
+      novo();
+    },
+    step(dt) {
+      if (S.movel && !this.acabou) { S.movel.x += S.dir * S.vel * dt; if (S.movel.x > W - 10 && S.dir > 0) S.dir = -1; if (S.movel.x + S.movel.w < 10 && S.dir < 0) S.dir = 1; }
+      S.cam += (S.camAlvo - S.cam) * 0.1 * dt;
+      for (let i = S.cai.length - 1; i >= 0; i--) { const c = S.cai[i]; c.vy += 0.4 * dt; c.y += c.vy * dt; c.r += 0.04 * (c.d || 1) * dt; if (c.y + S.cam > H + 60) S.cai.splice(i, 1); }
+      if (S.festa > 0) S.festa -= dt;
+      setHud('🎄 <b>' + S.pts + '</b>', '✨ ' + S.perf);
+    },
+    draw() {
+      ceu('#0b1430', '#2a2050');
+      ctx.save(); ctx.translate(0, S.cam);
+      ctx.fillStyle = '#eef4ff'; ctx.fillRect(0, BASE + BH, W, 200);
+      ctx.fillStyle = '#7a1424'; ctx.fillRect(70, BASE + 4, 220, BH - 4); ctx.fillStyle = '#ffd25a'; ctx.fillRect(70, BASE + 4, 220, 3);
+      txt('Torre do Tombo · Natal', W / 2, BASE + 19, 11, '#ffd25a');
+      S.pilha.forEach((l, i) => {
+        if (i === 0) return;
+        const y = yDe(i);
+        ctx.fillStyle = l.cor; ctx.fillRect(l.x, y, l.w, BH - 2);
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(l.x, y, l.w, 3);
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(l.x + l.w - 6, y, 6, BH - 2);
+        if (l.bola && l.w > 30) {
+          const bx = l.x + (i * 37 % Math.max(10, l.w - 16)) + 8;
+          ctx.fillStyle = ['#ffd25a', '#ff4a5f', '#5ab4ff', '#fff'][i % 4]; ctx.beginPath(); ctx.arc(bx, y + BH - 1, 4.5, 0, 6.283); ctx.fill();
+        }
+        if (i % 3 === 0 && l.w > 20) { ctx.fillStyle = ['#ff3b4e', '#ffd25a', '#3dd68c'][(i / 3 + Math.floor(T / 20)) % 3 | 0]; ctx.beginPath(); ctx.arc(l.x + 4, y + 4, 2.5, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(l.x + l.w - 4, y + 4, 2.5, 0, 6.283); ctx.fill(); }
+      });
+      const topo = S.pilha[S.pilha.length - 1];
+      if (this.acabou && S.pilha.length > 1) txt('⭐', topo.x + topo.w / 2, yDe(S.pilha.length - 1) - 4, 34, '#ffd25a');
+      if (S.movel) { const m = S.movel, y = yDe(S.pilha.length); ctx.fillStyle = m.cor; ctx.fillRect(m.x, y, m.w, BH - 2); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(m.x, y, m.w, 3); }
+      for (const c of S.cai) { ctx.save(); ctx.translate(c.x + c.w / 2, c.y + BH / 2); ctx.rotate(c.r); ctx.fillStyle = c.cor; ctx.fillRect(-c.w / 2, -BH / 2, c.w, BH - 2); ctx.restore(); }
+      ctx.restore();
+      corvo(ctx, 300, 110 + Math.sin(T * 0.04) * 6, 0.9, -0.1, Math.sin(T * 0.2));
+      if (S.festa > 0) { ctx.fillStyle = 'rgba(255,210,90,' + (S.festa / 60) + ')'; ctx.fillRect(0, 0, W, H); }
+      drawPops(1);
+      if (S.pts === 0 && !this.acabou) txt('Toca para largar o livro', W / 2, 220, 18, '#ffd25a');
+    }
+  };
+};
+
+/* ================== 3. GUERRA DE BOLAS DE NEVE ================== */
+G.neve = function () {
+  const S = { nivel: 1, pts: 0, vez: 'eu', bolas: [], vento: 0, eu: { x: 60, hp: 100 }, ele: { x: 300, hp: 100 }, aim: null, espera: 0, msg: '', msgT: 0, flocos: [] };
+  const CHAO = H - 120;
+  function novoNivel() {
+    S.eu.hp = 100; S.ele.hp = 100 + (S.nivel - 1) * 15; S.vento = rnd(-1, 1) * Math.min(1.2, 0.2 + S.nivel * 0.18); S.vez = 'eu';
+    S.msg = 'Nível ' + S.nivel + ' · ' + ['', 'Pombo Recruta', 'Pombo Sargento', 'Pombo Capitão', 'Pombo General', 'Pombo-Mor do Rossio'][Math.min(5, S.nivel)] ; S.msgT = 120;
+  }
+  novoNivel();
+  function lancar(x, y, vx, vy, de) { S.bolas.push({ x: x, y: y, vx: vx, vy: vy, de: de, rasto: [] }); beep(de === 'eu' ? 520 : 380, 0.1, 'square', 0.04); }
+  function iaJoga() {
+    // pombo: calcula um tiro razoavel e erra menos nos niveis altos
+    const erro = Math.max(0.05, 0.46 - S.nivel * 0.07);  // nivel 1 erra muito, o General quase nunca
+    let melhor = null;
+    for (let a = 0.5; a < 1.25; a += 0.05) for (let v = 6; v < 13; v += 0.25) {
+      let x = S.ele.x - 10, y = CHAO - 50, vx = -Math.cos(a) * v, vy = -Math.sin(a) * v, ok = null;
+      for (let k = 0; k < 400; k++) { vy += 0.18; vx += S.vento * 0.012; x += vx; y += vy; if (y > CHAO - 30) { ok = x; break; } }
+      if (ok != null && (!melhor || Math.abs(ok - S.eu.x) < melhor.d)) melhor = { d: Math.abs(ok - S.eu.x), a: a, v: v };
+    }
+    const a = melhor.a * (1 + rnd(-erro, erro)), v = melhor.v * (1 + rnd(-erro, erro) * 0.6);
+    lancar(S.ele.x - 10, CHAO - 50, -Math.cos(a) * v, -Math.sin(a) * v, 'ele');
+  }
+  function forte(x, hp, max, cor, quem) {
+    const h = 30 + 40 * Math.max(0, hp) / max;
+    ctx.fillStyle = '#e6eefc'; ctx.fillRect(x - 32, CHAO - h, 64, h);
+    ctx.fillStyle = '#c9d6ee'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 32 + i * 18, CHAO - h - 8, 10, 8);
+    ctx.fillStyle = 'rgba(150,170,210,.6)'; for (let i = 0; i < 3; i++) ctx.fillRect(x - 28 + (i % 2) * 14, CHAO - h + 10 + i * 14, 24, 2);
+    ctx.fillStyle = '#300'; ctx.fillRect(x - 30, CHAO - h - 22, 60, 6);
+    ctx.fillStyle = hp > max * 0.35 ? '#3dd68c' : '#ff4a5f'; ctx.fillRect(x - 30, CHAO - h - 22, 60 * Math.max(0, hp) / max, 6);
+    if (quem === 'eu') corvo(ctx, x, CHAO - h - 40, 0.85, 0, Math.sin(T * 0.2) * 0.3);
+    else {
+      ctx.save(); ctx.translate(x, CHAO - h - 38); ctx.scale(-1, 1);
+      ctx.fillStyle = '#8a8fa0'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#6a7088'; ctx.beginPath(); ctx.arc(10, -9, 8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#5ad1a0'; ctx.fillRect(4, -3, 12, 3);
+      ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.arc(13, -11, 2.4, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#e0b090'; ctx.beginPath(); ctx.moveTo(17, -9); ctx.lineTo(24, -7); ctx.lineTo(17, -5); ctx.fill();
+      ctx.fillStyle = '#3a6a3a'; ctx.fillRect(2, -21, 16, 5); ctx.fillRect(6, -25, 8, 5);   // capacete
+      ctx.restore();
+    }
+  }
+  return {
+    down(p) { if (S.vez !== 'eu' || S.bolas.length) return; S.aim = { sx: p.x, sy: p.y, x: p.x, y: p.y }; },
+    move(p) { if (S.aim) { S.aim.x = p.x; S.aim.y = p.y; } },
+    up() {
+      if (!S.aim) return;
+      const dx = S.aim.sx - S.aim.x, dy = S.aim.sy - S.aim.y, d = Math.hypot(dx, dy);
+      S.aim = null; $('aim').classList.add('hidden');
+      if (d < 12) return;
+      const f = Math.min(1, d / 160) * 13;
+      lancar(S.eu.x + 12, CHAO - 50, dx / d * f, dy / d * f, 'eu'); S.vez = 'voo';
+    },
+    step(dt) {
+      if (this.acabou) return;
+      if (S.msgT > 0) S.msgT -= dt;
+      if (S.aim) {
+        const dx = S.aim.sx - S.aim.x, dy = S.aim.sy - S.aim.y, d = Math.hypot(dx, dy);
+        $('aim').classList.remove('hidden'); $('aim').textContent = 'Força ' + Math.round(Math.min(1, d / 160) * 100) + '% · ângulo ' + Math.round(Math.atan2(dy, dx) * -180 / Math.PI) + '°';
+      }
+      for (let i = S.bolas.length - 1; i >= 0; i--) {
+        const b = S.bolas[i];
+        for (let k = 0; k < 2; k++) {
+          b.vy += 0.09 * dt; b.vx += S.vento * 0.006 * dt; b.x += b.vx * dt * 0.5; b.y += b.vy * dt * 0.5;
+        }
+        b.rasto.push({ x: b.x, y: b.y }); if (b.rasto.length > 12) b.rasto.shift();
+        const alvo = b.de === 'eu' ? S.ele : S.eu, maxh = b.de === 'eu' ? 100 + (S.nivel - 1) * 15 : 100;
+        const h = 30 + 40 * Math.max(0, alvo.hp) / maxh;
+        let acabou = false;
+        if (b.x > alvo.x - 36 && b.x < alvo.x + 36 && b.y > CHAO - h - 46) {
+          const dano = Math.round(rnd(18, 28) * (Math.abs(b.x - alvo.x) < 14 ? 1.5 : 1) * (b.de === 'ele' ? Math.min(1, 0.7 + S.nivel * 0.08) : 1));
+          alvo.hp -= dano; pop('-' + dano + (dano > 30 ? ' 💥' : ''), alvo.x, CHAO - h - 50, b.de === 'eu' ? '#9fe0b0' : '#ff8090');
+          beep(200, 0.2, 'sawtooth', 0.05); acabou = true;
+          if (b.de === 'eu') S.pts += dano;
+          for (let k = 0; k < 14; k++) S.flocos.push({ x: b.x, y: b.y, vx: rnd(-3, 3), vy: rnd(-4, 0), a: 1 });
+        } else if (b.y > CHAO || b.x < -40 || b.x > W + 40) {
+          acabou = true; for (let k = 0; k < 6; k++) S.flocos.push({ x: b.x, y: Math.min(b.y, CHAO), vx: rnd(-2, 2), vy: rnd(-2, 0), a: 1 });
+        }
+        if (acabou) {
+          S.bolas.splice(i, 1);
+          if (S.ele.hp <= 0) {
+            S.pts += 100 + Math.max(0, S.eu.hp); sino(); setStat('neve_nivel', S.nivel);
+            pop('🏆 Forte conquistado!', W / 2, 200, '#ffd25a'); S.nivel++; S.espera = 90; S.vez = 'pausa'; return;
+          }
+          if (S.eu.hp <= 0) { fim(S.pts, 'Os pombos tomaram o forte no nível <b>' + S.nivel + '</b>.<br>Chegaste ao ' + S.nivel + 'º forte inimigo.', ''); return; }
+          if (b.de === 'eu') { S.vez = 'ele'; S.espera = 50; } else { S.vez = 'eu'; S.vento = clamp(S.vento + rnd(-0.25, 0.25), -1.4, 1.4); }
+        }
+      }
+      if (S.espera > 0) {
+        S.espera -= dt;
+        if (S.espera <= 0) { if (S.vez === 'ele') iaJoga(); else if (S.vez === 'pausa') novoNivel(); }
+      }
+      for (let i = S.flocos.length - 1; i >= 0; i--) { const f = S.flocos[i]; f.vy += 0.2 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a -= 0.025 * dt; if (f.a <= 0) S.flocos.splice(i, 1); }
+      const vt = Math.abs(S.vento) < 0.08 ? 'sem vento' : (S.vento > 0 ? '→' : '←').repeat(1 + Math.round(Math.abs(S.vento) * 2));
+      setHud('❄️ <b>' + S.pts + '</b>', 'Nível ' + S.nivel + '<br><small>💨 ' + vt + '</small>');
+    },
+    draw() {
+      ceu('#1a2a5a', '#8aa4d0');
+      ctx.fillStyle = '#d8e4f8'; ctx.beginPath(); ctx.moveTo(0, CHAO - 60); ctx.quadraticCurveTo(90, CHAO - 130, 180, CHAO - 70); ctx.quadraticCurveTo(270, CHAO - 140, W, CHAO - 50); ctx.lineTo(W, CHAO); ctx.lineTo(0, CHAO); ctx.fill();
+      ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, CHAO, W, H - CHAO);
+      for (let i = 0; i < 5; i++) { const x = 30 + i * 75; ctx.fillStyle = '#1f5a3a'; ctx.beginPath(); ctx.moveTo(x, CHAO - 10); ctx.lineTo(x + 12, CHAO - 44); ctx.lineTo(x + 24, CHAO - 10); ctx.fill(); }
+      forte(S.eu.x, S.eu.hp, 100, '#fff', 'eu'); forte(S.ele.x, S.ele.hp, 100 + (S.nivel - 1) * 15, '#fff', 'ele');
+      if (S.aim) {
+        const dx = S.aim.sx - S.aim.x, dy = S.aim.sy - S.aim.y, d = Math.hypot(dx, dy);
+        if (d > 12) {
+          const f = Math.min(1, d / 160) * 13; let x = S.eu.x + 12, y = CHAO - 50, vx = dx / d * f, vy = dy / d * f;
+          ctx.fillStyle = 'rgba(255,255,255,.75)';
+          for (let k = 0; k < 18; k++) { for (let j = 0; j < 4; j++) { vy += 0.09; x += vx * 0.5; y += vy * 0.5; } ctx.globalAlpha = 1 - k / 18; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.283); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        }
+      }
+      for (const b of S.bolas) {
+        b.rasto.forEach((r, i) => { ctx.fillStyle = 'rgba(255,255,255,' + (i / 24) + ')'; ctx.beginPath(); ctx.arc(r.x, r.y, 3, 0, 6.283); ctx.fill(); });
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#a8b8d8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 6.283); ctx.fill(); ctx.stroke();
+      }
+      for (const f of S.flocos) { ctx.globalAlpha = Math.max(0, f.a); ctx.fillStyle = '#fff'; ctx.fillRect(f.x, f.y, 3, 3); }
+      ctx.globalAlpha = 1;
+      if (S.msgT > 0) txt(S.msg, W / 2, 190, 20, '#ffd25a');
+      if (S.vez === 'eu' && !S.aim && S.pts === 0 && S.nivel === 1) txt('Arrasta para trás e larga', W / 2, 240, 17, '#fff');
+      if (S.vez === 'ele') txt('Vez dos pombos…', W / 2, 240, 16, '#ff8090');
+      drawPops(1);
+    }
+  };
+};
+
+/* ================== 4. CALENDARIO DO ADVENTO ================== */
+const DIAS = [
+  ['c', 'Um Conto de Natal', '«Um Conto de Natal», de Charles Dickens, saiu a 19 de dezembro de 1843. A primeira edição esgotou antes da véspera de Natal. O Scrooge, esse, nunca comprou um exemplar.', 20],
+  ['q', 'Quem escreveu «O Quebra-Nozes e o Rei dos Ratos», o conto que deu origem ao bailado?', ['E. T. A. Hoffmann', 'Hans Christian Andersen', 'Irmãos Grimm'], 0],
+  ['d', 'Desafio: constrói uma Árvore de Livros com 10 livros.', 'arvore', 10],
+  ['q', 'Em «Um Conto de Natal», como se chama o velho avarento?', ['Ebenezer Scrooge', 'Jacob Marley', 'Bob Cratchit'], 0],
+  ['c', 'A inundação de livros', 'Na Islândia há o Jólabókaflóð, a «inundação de livros de Natal»: oferecem-se livros na véspera e passa-se a noite a ler. O Corvo quer pedir a nacionalidade.', 20],
+  ['p', 'Prenda do Corvo', 'Toma lá. Não te habitues.', 50],
+  ['q', '«A Pequena Vendedora de Fósforos» é de que autor?', ['Hans Christian Andersen', 'Charles Perrault', 'Irmãos Grimm'], 0],
+  ['d', 'Desafio: entrega 10 prendas na Consoada Express.', 'consoada', 10],
+  ['c', 'O Presente dos Magos', 'No conto «O Presente dos Magos» (1905), de O. Henry, a mulher vende o cabelo para comprar uma corrente para o relógio do marido. Ele vende o relógio para lhe comprar pentes. O amor é isto, e falta de comunicação também.', 20],
+  ['q', 'Quem escreveu «Como o Grinch Roubou o Natal»?', ['Dr. Seuss', 'Roald Dahl', 'Maurice Sendak'], 0],
+  ['d', 'Desafio: vence o 1º forte na Guerra de Bolas de Neve.', 'neve_nivel', 1],
+  ['c', 'Cartas do Pai Natal', 'Durante mais de vinte anos, J. R. R. Tolkien escreveu aos filhos cartas assinadas pelo Pai Natal, com desenhos do Polo Norte. Foram publicadas depois da morte dele.', 20],
+  ['q', 'Qual destas renas NÃO aparece no poema «A Visit from St. Nicholas» (1823)?', ['Rudolfo', 'Dasher', 'Comet'], 0],
+  ['p', 'Prenda do Corvo', 'Metade da semana. Moedas para aguentar a outra metade.', 60],
+  ['q', 'Em Nárnia, no tempo da Feiticeira Branca, é sempre inverno e nunca…', ['Natal', 'Páscoa', 'Verão'], 0],
+  ['d', 'Desafio: entrega 25 prendas na Consoada Express.', 'consoada', 25],
+  ['c', 'Bolo-rei', 'O bolo-rei chegou a Portugal no século XIX, pela Confeitaria Nacional, em Lisboa, com receita vinda de França. A fava, essa, sempre veio para quem não queria pagar o próximo.', 20],
+  ['q', 'Em «Um Conto de Natal», quantos espíritos visitam Scrooge depois do fantasma de Marley?', ['Três', 'Dois', 'Quatro'], 0],
+  ['d', 'Desafio: constrói uma Árvore de Livros com 20 livros.', 'arvore', 20],
+  ['q', 'Em que país nasceu Hans Christian Andersen?', ['Dinamarca', 'Noruega', 'Suécia'], 0],
+  ['c', 'O Natal de Poirot', 'Agatha Christie escreveu «O Natal de Poirot» (1938) porque o cunhado se queixou de que os crimes dela andavam pouco sangrentos. Resolveu o problema.', 20],
+  ['p', 'Prenda do Corvo', 'Faltam três dias. O Corvo está generoso, aproveita.', 80],
+  ['d', 'Desafio: vence 3 fortes na Guerra de Bolas de Neve.', 'neve_nivel', 3],
+  ['p', 'Feliz Natal!', 'Feliz Natal da Torre do Tombo! Que o sapatinho venha cheio de livros e vazio de spoilers. Crá.', 200]
+];
+function hojeDia() {
+  const d = new Date(); const m = d.getMonth() + 1, dia = d.getDate();
+  if (m === 12) return dia; if (m === 1 && dia <= 6) return 99; return 0;  // 0 = ainda nao e dezembro
+}
+function abertas() { try { return JSON.parse(ls.g('natal_cal', '[]')) || []; } catch (e) { return []; } }
+function seguidos() {
+  const a = new Set(abertas().filter(x => x.n === x.d).map(x => x.n)); let h = Math.min(24, hojeDia() === 99 ? 24 : hojeDia()), c = 0;
+  if (!a.has(h)) h--;
+  while (h >= 1 && a.has(h)) { c++; h--; }
+  return c;
+}
+function mostrarCal(semTop) {
+  const hd = hojeDia(), ab = abertas(), abN = new Set(ab.map(x => x.n));
+  $('cal').classList.remove('hidden');
+  if (hd === 0) {
+    const d = new Date(), ano = d.getMonth() === 11 ? d.getFullYear() : d.getFullYear(), alvo = new Date(ano, 11, 1);
+    const falta = Math.ceil((alvo - d) / 86400000);
+    $('calsub').textContent = 'Abre a 1 de dezembro (faltam ' + falta + ' dia' + (falta === 1 ? '' : 's') + '). Uma janela por dia até à consoada.';
+  } else $('calsub').textContent = '🔥 Dias seguidos: ' + seguidos() + ' · 🗓 Abertas: ' + ab.length + '/24' + (hd <= 24 ? ' · Hoje é dia ' + hd : '');
+  const gr = $('calgrid'); gr.textContent = '';
+  for (let n = 1; n <= 24; n++) {
+    const b = document.createElement('button'); b.className = 'jan';
+    const pode = hd !== 0 && n <= Math.min(24, hd === 99 ? 24 : hd);
+    b.textContent = n;
+    if (abN.has(n)) { b.classList.add('aberta'); const i = document.createElement('span'); i.className = 'ic'; i.textContent = { q: '❓', c: '📖', d: '🎯', p: '🎁' }[DIAS[n - 1][0]]; b.appendChild(i); }
+    else if (!pode) b.classList.add('fechada');
+    if (n === hd && !abN.has(n)) b.classList.add('hoje');
+    b.addEventListener('click', () => abrirDia(n, pode));
+    gr.appendChild(b);
+  }
+  if (ab.length && !semTop) top10('n_advento', ab.length, 0, $('caltop'), ' 🗓');
+}
+function guardarDia(n) {
+  const ab = abertas(); if (ab.some(x => x.n === n)) return false;
+  const hd = hojeDia(); ab.push({ n: n, d: hd === n ? n : 0 }); ls.s('natal_cal', JSON.stringify(ab)); return true;
+}
+function abrirDia(n, pode) {
+  const D = DIAS[n - 1], ja = abertas().some(x => x.n === n);
+  const dc = $('dc'); dc.textContent = '';
+  if (!pode && !ja) { $('dt').textContent = 'Dia ' + n; dc.innerHTML = '<p>🔒 Esta janela só abre a ' + n + ' de dezembro. Nada de espreitar, que o Corvo vê tudo.</p>'; $('dia').classList.remove('hidden'); return; }
+  $('dt').textContent = 'Dia ' + n + ' ' + { q: '❓ Quiz', c: '📖 Curiosidade', d: '🎯 Desafio', p: '🎁 Prenda' }[D[0]];
+  const p = (h) => { const e = document.createElement('p'); e.innerHTML = h; dc.appendChild(e); return e; };
+  if (D[0] === 'c' || D[0] === 'p') {
+    if (D[0] === 'c') p('<b>' + D[1] + '</b>'); else p('<b>' + D[1] + '</b>');
+    p(D[2]);
+    if (!ja) { guardarDia(n); moedas(D[3]); p('<span style="color:#ffd25a">+' + D[3] + ' 🪙</span>'); sino(); }
+  } else if (D[0] === 'q') {
+    p('<b>' + D[1] + '</b>');
+    const certa = D[2][D[3]], ops = D[2].slice().sort(() => Math.random() - 0.5);
+    const feito = abertas().find(x => x.n === n);
+    ops.forEach(o => {
+      const b = document.createElement('button'); b.className = 'opt'; b.textContent = o; dc.appendChild(b);
+      if (feito) { if (o === certa) b.classList.add('ok'); b.disabled = true; return; }
+      b.addEventListener('click', () => {
+        dc.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.textContent === certa) x.classList.add('ok'); });
+        guardarDia(n);
+        if (o === certa) { moedas(40); sino(); p('<span style="color:#9fe0b0">Certo! +40 🪙</span>'); }
+        else { b.classList.add('ko'); moedas(10); p('Errado. O Corvo dá-te 10 🪙 por pena.'); }
+        mostrarCal(true);
+      });
+    });
+  } else if (D[0] === 'd') {
+    p('<b>' + D[1] + '</b>');
+    const val = stats()[D[2]] || 0, ok = val >= D[3];
+    p('O teu melhor: <b>' + val + '</b> / ' + D[3]);
+    if (ja) p('<span style="color:#9fe0b0">✓ Desafio cumprido.</span>');
+    else if (ok) { guardarDia(n); moedas(60); sino(); p('<span style="color:#9fe0b0">Desafio cumprido! +60 🪙</span>'); }
+    else {
+      const b = document.createElement('button'); b.className = 'big'; b.textContent = 'Ir jogar';
+      b.addEventListener('click', () => { $('dia').classList.add('hidden'); $('cal').classList.add('hidden'); comecar(D[2] === 'neve_nivel' ? 'neve' : D[2]); });
+      dc.appendChild(b); p('<small>Cumpre o desafio e volta aqui para abrir a janela.</small>');
+    }
+  }
+  $('dia').classList.remove('hidden');
+  mostrarCal(true);
+}
+$('dfecha').addEventListener('click', () => $('dia').classList.add('hidden'));
+
+/* ================== ciclo ================== */
+function frame(ag) {
+  const dt = Math.min(3, (ag - ultimo) / 16.67); ultimo = ag; T += dt;
+  ctx.clearRect(-OX / SC, -OY / SC, W + 2 * OX / SC, H + 2 * OY / SC);
+  if (JOGO) {
+    if (JOGO.ativo) JOGO.step(dt); else if (JOGO.acabou) JOGO.step(dt);
+    JOGO.draw();
+  } else { ceu('#0b1430', '#24407a'); }
+  requestAnimationFrame(frame);
+}
+try { if (tg) { tg.ready && tg.ready(); } } catch (e) {}
+irHub();
+requestAnimationFrame(frame);
+</script>
+<script src="natal.js"></script>
+</body>
+</html>
