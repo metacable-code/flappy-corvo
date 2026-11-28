@@ -26,7 +26,9 @@ button{font-family:inherit}
 .card .rec{font-size:12px;color:#9fe0b0;margin-top:3px}
 #back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:9;height:38px;min-width:38px;border-radius:14px;
   background:rgba(10,20,50,.7);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px}
-#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:56px;right:12px;z-index:8;display:flex;justify-content:space-between;
+#som{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:11;height:38px;min-width:38px;border-radius:14px;
+  background:rgba(10,20,50,.7);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:17px}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:56px;right:58px;z-index:8;display:flex;justify-content:space-between;
   align-items:center;pointer-events:none;font-size:16px;text-shadow:0 2px 3px #000}
 #hud b{font-size:22px;color:#ffd25a}
 .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,340px);max-height:86vh;overflow-y:auto;touch-action:pan-y;
@@ -66,6 +68,7 @@ button{font-family:inherit}
 <body>
 <canvas id="c"></canvas>
 <button id="back" aria-label="Voltar">←</button>
+<button id="som" aria-label="Música">🔊</button>
 <div id="hud" class="hidden"><span id="hl"></span><span id="hr"></span></div>
 <div id="aim" class="hidden"></div>
 
@@ -235,6 +238,22 @@ async function top10(game, score, dur, el, unit) {
   } catch (e) { el.textContent = '🏆 Top indisponível agora.'; }
 }
 
+/* ================== música (Suno) ================== */
+const MUSICA = { hub: 'natal_capitulo', cal: 'natal_capitulo', arvore: 'natal_capitulo', consoada: 'natal', neve: 'natal_pombos' };
+const MUS = new Audio(); MUS.loop = true; MUS.volume = 0.55; MUS.preload = 'none';
+let musAtual = '', musLigada = ls.g('natal_som', '1') === '1', musQuer = 'hub';
+function musica(onde) {
+  musQuer = onde || musQuer;
+  const nome = MUSICA[musQuer] || 'natal_capitulo';
+  if (!musLigada) { MUS.pause(); return; }
+  if (nome !== musAtual) { musAtual = nome; MUS.src = nome + '.mp3'; }
+  MUS.play().catch(() => {});  // so toca depois do primeiro toque (regra dos browsers)
+}
+$('som').textContent = musLigada ? '🔊' : '🔇';
+$('som').addEventListener('click', () => { musLigada = !musLigada; ls.s('natal_som', musLigada ? '1' : '0'); $('som').textContent = musLigada ? '🔊' : '🔇'; musica(); });
+addEventListener('pointerdown', function primeiro() { musica(); removeEventListener('pointerdown', primeiro); }, { once: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) MUS.pause(); else musica(); });
+
 /* ================== navegação ================== */
 let JOGO = null, ultimo = performance.now(), T = 0;
 const hub = $('hub'), hud = $('hud');
@@ -247,10 +266,11 @@ function refreshHub() {
 }
 function irHub() {
   JOGO = null; ['intro', 'over', 'dia', 'amigo', 'cal', 'aim'].forEach(i => $(i).classList.add('hidden'));
-  hud.classList.add('hidden'); hub.classList.remove('hidden'); refreshHub();
+  hud.classList.add('hidden'); hub.classList.remove('hidden'); refreshHub(); musica('hub');
 }
 $('back').addEventListener('click', () => {
   if (!hub.classList.contains('hidden')) {
+    MUS.pause();
     if (IN_FRAME) { try { window.parent.postMessage({ natal: 'exit' }, '*'); } catch (e) {} } else history.back();
   } else irHub();
 });
@@ -277,7 +297,7 @@ function abrir(g) {
 }
 function comecar(g, intro) {
   hub.classList.add('hidden'); hud.classList.remove('hidden');
-  JOGO = G[g](); JOGO.id = g; JOGO.ativo = false;
+  JOGO = G[g](); JOGO.id = g; JOGO.ativo = false; musica(g);
   if (intro || !ls.g('natal_viu_' + g)) {
     ls.s('natal_viu_' + g, '1');
     $('it').textContent = INTRO[g][0]; $('ip').innerHTML = INTRO[g][1]; $('intro').classList.remove('hidden');
@@ -771,7 +791,7 @@ function seguidos() {
 }
 function mostrarCal(semTop) {
   const hd = hojeDia(), ab = abertas(), abN = new Set(ab.map(x => x.n));
-  $('cal').classList.remove('hidden');
+  $('cal').classList.remove('hidden'); musica('cal');
   if (hd === 0) {
     const d = new Date(), ano = d.getMonth() === 11 ? d.getFullYear() : d.getFullYear(), alvo = new Date(ano, 11, 1);
     const falta = Math.ceil((alvo - d) / 86400000);

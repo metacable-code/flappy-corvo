@@ -106,8 +106,11 @@
     bt.style.cssText = 'border-color:#ffd25a;background:linear-gradient(135deg,rgba(122,16,32,.55),rgba(20,70,40,.55))';
     if (info) info.parentNode.insertBefore(bt, info);
     let natFrame = null;
-    const fechar = function () { bibWrap.classList.add('hidden'); if (natFrame) { natFrame.remove(); natFrame = null; } openMenu(); };
+    let musTocava = false;
+    const fechar = function () { bibWrap.classList.add('hidden'); if (natFrame) { natFrame.remove(); natFrame = null; } openMenu();
+      if (musTocava && typeof MUS !== 'undefined') MUS.play().catch(function () {}); };
     bt.addEventListener('click', function () {
+      try { musTocava = typeof MUS !== 'undefined' && !MUS.paused; if (musTocava) MUS.pause(); } catch (e) {}  // os jogos de Natal tem a sua musica
       menuEl.classList.add('hidden'); homeBtn.classList.add('hidden'); GAME = 'natal'; bibWrap.classList.remove('hidden');
       natFrame = document.createElement('iframe'); natFrame.setAttribute('allow', 'autoplay');
       natFrame.src = 'natal.html?v=' + Date.now(); bibWrap.appendChild(natFrame);
