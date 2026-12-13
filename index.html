@@ -104,6 +104,7 @@
     <button class="gbtn" id="m_atira"><span class="ge">🚀</span><span><b>Atira o Corvo</b><small>Lança, planeia, usa foguetes, molas e balões · melhorias</small></span></button>
     <button class="gbtn" id="m_bib"><span class="ge">📚</span><span><b>Bibliotecas em Guerra</b><small>Duelo de artilharia · o Corvo defende a biblioteca · ganha moedas</small></span></button>
     <button class="gbtn" id="m_herois"><span class="ge">🦸</span><span><b>Heróis de Papel</b><small>Equipa de heróis dos livros contra traças e censores · 6 bibliotecas</small></span></button>
+    <!-- CINEMA_OK --><button class="gbtn" id="m_cinema"><span class="ge">🎬</span><span><b>Cinéfilo do Corvo</b><small>Jogo de filmes · 5 níveis e Cinema Português · ranking do grupo</small></span></button>
     <button class="gbtn" id="m_zen"><span class="ge">🌙</span><span><b>Corvo Zen</b><small>Voo lento e música chillout · apanha notas · aqui não se morre</small></span></button>
     <div class="picks small" id="m_info"></div>
   </div>
@@ -3663,6 +3664,17 @@ window.addEventListener('message', e => {
   if (d.herois === 'coins' && d.n > 0 && d.n <= 5000) { WAL.c += d.n | 0; walSave(true); } else if (d.herois === 'exit') closeHerois();
 });
 document.getElementById('m_herois').addEventListener('click', startHerois);
+/* ====== CINÉFILO DO CORVO (cinema.html num iframe; perguntas e pontos vêm do rxbot) ====== */
+let cineFrame = null;
+function startCinema() {
+  if (cineFrame) return;
+  menuEl.classList.add('hidden'); homeBtn.classList.add('hidden'); GAME = 'herois'; bibWrap.classList.remove('hidden');
+  cineFrame = document.createElement('iframe'); cineFrame.setAttribute('allow', 'autoplay'); cineFrame.src = 'cinema.html?v=' + Date.now(); bibWrap.appendChild(cineFrame);
+}
+function closeCinema() { bibWrap.classList.add('hidden'); if (cineFrame) { cineFrame.remove(); cineFrame = null; } openMenu(); }
+window.addEventListener('message', e => { const d = e.data; if (d && d.cinema === 'exit' && cineFrame && e.source === cineFrame.contentWindow) closeCinema(); });
+document.getElementById('m_cinema').addEventListener('click', startCinema);
+try { const _w = window.Telegram && Telegram.WebApp; if (_w && _w.initDataUnsafe && _w.initDataUnsafe.start_param === 'cinema') setTimeout(startCinema, 400); } catch (e) {}
 /* ====== CORVO ZEN (zen.html ao lado do index.html, num iframe) ====== ZEN_OK */
 let zenFrame = null;
 function startZen() {
