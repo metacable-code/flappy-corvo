@@ -267,7 +267,28 @@ const TG = (() => {
   try { return (window.Telegram && Telegram.WebApp) || null; } catch (e) { return null; }
 })();
 const EM_IFRAME = (() => { try { return parent !== window; } catch (e) { return true; } })();
-const DEMO = !(TG && TG.initData);
+/* dados de login do Telegram: do objeto WebApp, do endereço da página-mãe ou da sessão guardada pelo Telegram */
+function lerInitData() {
+  try { if (TG && TG.initData) return { v: TG.initData, de: 'WebApp' }; } catch (e) {}
+  const hashes = [];
+  try { hashes.push(parent.location.hash); } catch (e) {}
+  try { hashes.push(location.hash); } catch (e) {}
+  for (const h of hashes) {
+    try { const v = new URLSearchParams((h || '').replace(/^#/, '')).get('tgWebAppData'); if (v) return { v, de: 'endereço' }; } catch (e) {}
+  }
+  for (const st of [() => parent.sessionStorage, () => sessionStorage]) {
+    try { const j = JSON.parse(st().getItem('__telegram__initParams') || '{}'); if (j.tgWebAppData) return { v: j.tgWebAppData, de: 'sessão' }; } catch (e) {}
+  }
+  return { v: '', de: '' };
+}
+const INIT = lerInitData();
+const DEMO = !INIT.v;
+function diag() {
+  let p = '?', v = '?', mae = '?';
+  try { p = TG ? TG.platform : 'sem Telegram'; v = TG ? TG.version : '-'; } catch (e) {}
+  try { mae = parent !== window ? (parent.Telegram ? 'com Telegram' : 'sem Telegram') : 'sozinho'; } catch (e) { mae = 'bloqueada'; }
+  return 'plataforma ' + p + ' · versão ' + v + ' · página-mãe ' + mae;
+}
 const NIV = {
   '1': { e: '🍿', est: 1, txt: 'Os grandes êxitos' }, '2': { e: '🎞️', est: 2, txt: 'Para quem vê muito cinema' },
   '3': { e: '🎬', est: 3, txt: 'Clássicos e filmes menos vistos' }, '4': { e: '🏆', est: 4, txt: 'Cinema de autor · equipa técnica' },
@@ -337,7 +358,7 @@ $('bSom').onclick = () => { SOM = !SOM; try { localStorage.setItem('cine_som', S
 async function api(acao, extra) {
   if (DEMO) return demo(acao, extra || {});
   const r = await fetch(API + '/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ initData: TG.initData, acao }, extra || {})) });
+    body: JSON.stringify(Object.assign({ initData: INIT.v, acao }, extra || {})) });
   const d = await r.json().catch(() => ({ ok: false }));
   if (!d.ok) throw new Error(d.erro || 'Falha de ligação');
   return d;
@@ -365,7 +386,7 @@ function lobby() {
     b.onclick = () => { somClick(); vib('medium'); ecraInteiro(); comecar(n.k); };
     box.appendChild(b);
   });
-  if (DEMO) $('balao').innerHTML = 'Modo <b>demonstração</b>: abre pelo Telegram para contar pontos.';
+  if (DEMO) { $('balao').innerHTML = 'Modo <b>demonstração</b>: o Telegram não me deu os teus dados de login.<br><small style="opacity:.7"></small>'; $('balao').querySelector('small').textContent = diag(); }
   else if (INFO && INFO.eu) $('balao').innerHTML = INFO.eu.pts ? 'Tens <b>' + INFO.eu.pts + ' pontos</b>. Escolhe o bilhete e bate o teu recorde!' : 'Escolhe o teu bilhete. <b>10 perguntas</b> por sessão — quanto mais difícil, mais pontos.';
 }
 
