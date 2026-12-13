@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Cinéfilo do Corvo</title>
 <!-- CINEMA_OK: Jogo de Filmes do Corvo (perguntas e pontos vêm do rxbot: POST /api/quiz) -->
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Dentro do menu dos Jogos do Corvo (iframe) usa-se o Telegram da página-mãe, como nos Heróis.
+   O script do Telegram só se carrega quando o Cinéfilo é aberto sozinho; dentro do iframe ele não tem os dados de login. */
+if (window.parent === window) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -259,9 +263,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 const API = 'https://rxbot-production-0047.up.railway.app';
 const $ = id => document.getElementById(id);
 const TG = (() => {
-  try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) return Telegram.WebApp; } catch (e) {}
-  try { if (parent !== window && parent.Telegram && parent.Telegram.WebApp && parent.Telegram.WebApp.initData) return parent.Telegram.WebApp; } catch (e) {}
-  try { return window.Telegram && Telegram.WebApp; } catch (e) { return null; }
+  try { if (parent !== window && parent.Telegram && parent.Telegram.WebApp) return parent.Telegram.WebApp; } catch (e) {}
+  try { return (window.Telegram && Telegram.WebApp) || null; } catch (e) { return null; }
 })();
 const EM_IFRAME = (() => { try { return parent !== window; } catch (e) { return true; } })();
 const DEMO = !(TG && TG.initData);
@@ -378,6 +381,7 @@ function marcaFita(n, cls) { const f = $('fita').children[n - 1]; if (f) { f.cla
 function mostrarPergunta(q) {
   Q = q; BLOQ = false; mostra('eJogo');
   $('chip').textContent = (NIV[q.nivel] ? NIV[q.nivel].e + ' ' : '') + q.nome_nivel.replace(/^\S+\s/, '').toUpperCase();
+  if (DEMO) $('chip').textContent = 'DEMO · sem pontos';
   $('soma').textContent = q.soma + ' PTS';
   const f = $('fita').children[q.n - 1]; if (f) f.classList.add('ag');
   const tela = $('tela'); tela.style.animation = 'none'; void tela.offsetWidth; tela.style.animation = '';
