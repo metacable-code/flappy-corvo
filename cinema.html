@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cinéfilo do Corvo</title>
+<!-- CINEMA_OK: Jogo de Filmes do Corvo (perguntas e pontos vêm do rxbot: POST /api/quiz) -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f4c95d; --gold2:#b8860b; --red:#8b0f1a; --red2:#4a050b; --ink:#120709; --cream:#fff4dc;
+  --ok:#2fd27a; --bad:#ff4d5e;
+  --top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px), 10px);
+  --bot: max(env(safe-area-inset-bottom), 12px);
+  --disp: 'Limelight','Anton','Bebas Neue',Impact,serif;
+  --cond: 'Bebas Neue','Anton',Impact,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--cream);font-family:Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* ---------- sala de cinema ---------- */
+#sala{position:fixed;inset:0;overflow:hidden;background:
+  radial-gradient(ellipse 70% 45% at 50% 38%, rgba(255,214,140,.16), transparent 70%),
+  radial-gradient(ellipse at 50% 120%, #2a0a10 0%, #0d0406 60%);}
+#sala.foto{background:#0d0406 url('cinema/fundo.jpg') center/cover no-repeat}
+#sala.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,3,5,.55),rgba(10,3,5,.25) 30%,rgba(10,3,5,.7))}
+.cortina{position:absolute;top:0;bottom:0;width:17%;z-index:1;
+  background:
+   linear-gradient(90deg, rgba(0,0,0,.55), transparent 25%, transparent 75%, rgba(0,0,0,.35)),
+   repeating-linear-gradient(90deg,#5c0610 0 6px,#a3121f 14px,#c61d2c 18px,#8e0f1b 26px,#5c0610 34px);
+  box-shadow: inset -12px 0 30px rgba(0,0,0,.6);}
+.cortina.e{left:0;border-bottom-right-radius:60% 12%;transform-origin:left;animation:abre .9s ease-out both}
+.cortina.d{right:0;border-bottom-right-radius:60% 12%;transform:scaleX(-1);transform-origin:center;animation:abreD .9s ease-out both}
+@keyframes abre{from{width:52%}to{width:17%}}
+@keyframes abreD{from{width:52%}to{width:17%}}
+#sala.foto .cortina{display:none}
+.sanefa{position:absolute;left:0;right:0;top:0;height:46px;z-index:2;
+  background:radial-gradient(circle at 50% 0, #b01624 0 28px, transparent 29px) 0 0/64px 46px repeat-x,
+   linear-gradient(#6d0812,#a3121f);
+  box-shadow:0 6px 18px rgba(0,0,0,.6);}
+.sanefa::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:8px;background:repeating-linear-gradient(90deg,var(--gold) 0 4px,var(--gold2) 4px 8px);opacity:.75}
+#sala.foto .sanefa{display:none}
+.feixe{position:absolute;left:50%;top:-10%;width:140%;height:80%;transform:translateX(-50%);z-index:0;pointer-events:none;
+  background:conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(255,230,170,.07) 175deg, rgba(255,230,170,.12) 180deg, rgba(255,230,170,.07) 185deg, transparent 200deg);
+  animation:feixe 6s ease-in-out infinite alternate}
+@keyframes feixe{from{opacity:.6}to{opacity:1}}
+.grao{position:absolute;inset:-50%;z-index:3;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grao .6s steps(4) infinite}
+@keyframes grao{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+
+/* ---------- ecras ---------- */
+.ecra{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;padding:calc(var(--top) + 8px) 18px var(--bot);
+  opacity:0;pointer-events:none;transform:translateY(16px) scale(.985);transition:opacity .35s,transform .35s}
+.ecra.on{opacity:1;pointer-events:auto;transform:none}
+.barra{display:flex;align-items:center;gap:10px;min-height:40px}
+.circ{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;
+  background:rgba(0,0,0,.45);border:1px solid rgba(244,201,93,.45);backdrop-filter:blur(6px)}
+.circ:active{transform:scale(.92)}
+.flex1{flex:1}
+
+/* letreiro */
+.letreiro{position:relative;margin:26px auto 6px;padding:16px 22px 14px;border-radius:14px;text-align:center;width:min(92%,420px);
+  background:linear-gradient(#2b0a0f,#16050a);border:3px solid var(--gold2);
+  box-shadow:0 0 0 4px #3a0d13, 0 0 40px rgba(244,201,93,.25), inset 0 0 30px rgba(0,0,0,.7)}
+.letreiro::before{content:"";position:absolute;inset:-12px;border-radius:20px;pointer-events:none;
+  background:radial-gradient(circle,#fff6c9 0 3px,#f4c95d 4px,transparent 5.5px) 0 0/18px 18px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:6px;
+  animation:luzes 1.2s steps(2) infinite;filter:drop-shadow(0 0 4px #ffd36b)}
+@keyframes luzes{50%{background-position:9px 9px}}
+.letreiro small{display:block;font:600 11px/1 Inter;letter-spacing:.35em;color:#f9dca0;opacity:.85;margin-bottom:8px}
+.letreiro h1{font:400 clamp(30px,9.5vw,44px)/1.02 var(--disp);color:var(--gold);letter-spacing:.02em;
+  text-shadow:0 0 12px rgba(244,201,93,.55),0 2px 0 #7a4a00}
+.letreiro img{display:block;width:100%;height:auto}
+#titImg{display:none}
+.anfitriao{display:flex;align-items:flex-end;gap:10px;margin:8px auto 4px;width:min(100%,440px)}
+.anfitriao .ave{width:96px;height:104px;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.letreiro.img{margin-top:10px;padding:0;width:min(96%,440px)}
+.letreiro.img::before{display:none}
+.letreiro.img img{filter:drop-shadow(0 0 22px rgba(255,170,60,.45)) drop-shadow(0 8px 16px rgba(0,0,0,.6));animation:brilho 2.4s ease-in-out infinite alternate}
+@keyframes brilho{to{filter:drop-shadow(0 0 34px rgba(255,190,80,.7)) drop-shadow(0 8px 16px rgba(0,0,0,.6))}}
+.anfitriao .ave img{width:100%;height:100%;object-fit:contain}
+.balao{position:relative;flex:1;background:var(--cream);color:#2a1214;border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14px;line-height:1.3;font-weight:600;
+  box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.balao b{color:var(--red)}
+
+/* bilhetes */
+.bilhetes{flex:1;overflow-y:auto;padding:6px 2px 12px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.bil{--c1:#f9e7b5;--c2:#e8c46a;--tx:#3a1d06;position:relative;display:flex;align-items:stretch;width:min(100%,440px);margin:0 auto;min-height:84px;border-radius:12px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--tx);text-align:left;
+  -webkit-mask:radial-gradient(circle 11px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+  box-shadow:0 8px 20px rgba(0,0,0,.45);transition:transform .15s;animation:entra .5s both}
+.bil:active{transform:scale(.97) rotate(-.4deg)}
+@keyframes entra{from{opacity:0;transform:translateX(-30px) rotate(-2deg)}}
+.bil .canhoto{width:64px;flex:none;display:grid;place-items:center;border-right:2px dashed rgba(0,0,0,.25);font-size:30px;position:relative}
+.bil .canhoto i{position:absolute;bottom:6px;font:400 10px/1 var(--cond);letter-spacing:.2em;opacity:.7;font-style:normal}
+.bil .corpo{flex:1;padding:12px 12px 10px 14px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.bil .nome{font:400 25px/1 var(--cond);letter-spacing:.04em}
+.bil .meta{font-size:12px;font-weight:600;opacity:.8;display:flex;gap:10px;flex-wrap:wrap}
+.bil .est{letter-spacing:2px;font-size:13px}
+.bil .pts{width:74px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid rgba(0,0,0,.12)}
+.bil .pts b{font:400 30px/1 var(--cond)}
+.bil .pts span{font-size:10px;font-weight:800;letter-spacing:.15em;opacity:.7}
+.bil .rec{position:absolute;top:6px;right:84px;font-size:10px;font-weight:800;background:rgba(0,0,0,.18);padding:2px 7px;border-radius:9px}
+.bil[data-k="2"]{--c1:#bff3ea;--c2:#4fc3b4;--tx:#06332e}
+.bil[data-k="3"]{--c1:#ffd9a8;--c2:#f28c28;--tx:#3a1802}
+.bil[data-k="4"]{--c1:#ffb3ba;--c2:#c8102e;--tx:#fff2f2}
+.bil[data-k="5"]{--c1:#2b2b2b;--c2:#050505;--tx:var(--gold);box-shadow:0 0 0 1px var(--gold2),0 0 24px rgba(244,201,93,.35),0 8px 20px rgba(0,0,0,.5)}
+.bil[data-k="5"] .nome{text-shadow:0 0 10px rgba(244,201,93,.6)}
+.bil[data-k="pt"]{--c1:#1f8a3a;--c2:#d4202c;--tx:#fff;background:linear-gradient(90deg,#046a38 0 38%,#da291c 38%)}
+.bil[data-k="pt"] .canhoto{border-right-color:rgba(255,255,255,.4)}
+.bil[data-k="pt"] .nome{font-size:22px;white-space:nowrap}
+.rodape{display:flex;gap:10px;width:min(100%,440px);margin:6px auto 0}
+.btn{flex:1;height:52px;border-radius:14px;font:400 21px/1 var(--cond);letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(#ffd977,#d99a1e);color:#3b1d00;box-shadow:0 4px 0 #8a5a00,0 10px 20px rgba(0,0,0,.4);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5a00,0 5px 10px rgba(0,0,0,.4)}
+.btn.esc{background:linear-gradient(#3b1418,#250a0d);color:var(--gold);box-shadow:0 4px 0 #0f0305,0 10px 20px rgba(0,0,0,.4);border:1px solid rgba(244,201,93,.35)}
+
+/* ---------- pergunta ---------- */
+.chip{font:400 18px/1 var(--cond);letter-spacing:.06em;padding:8px 12px;border-radius:20px;background:rgba(0,0,0,.5);border:1px solid rgba(244,201,93,.4);color:var(--gold)}
+.pontos{font:400 22px/1 var(--cond);color:var(--gold);min-width:56px;text-align:right}
+.fita{display:flex;gap:4px;margin:10px 0 4px;padding:7px 6px;border-radius:4px;background:#111;position:relative;
+  box-shadow:inset 0 0 0 1px #000}
+.fita::before,.fita::after{content:"";position:absolute;left:4px;right:4px;height:3px;background:repeating-linear-gradient(90deg,#eee 0 4px,transparent 4px 9px);opacity:.55}
+.fita::before{top:2px}.fita::after{bottom:2px}
+.fot{flex:1;height:16px;border-radius:2px;background:#2b2b2b;transition:background .3s}
+.fot.ok{background:var(--ok)}.fot.no{background:var(--bad)}.fot.ag{background:var(--gold);animation:pisca 1s infinite}
+@keyframes pisca{50%{opacity:.4}}
+.palco{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:0}
+.tela{position:relative;border-radius:14px;padding:32px 16px 18px;text-align:center;margin-top:24px;
+  background:linear-gradient(180deg,rgba(255,250,235,.96),rgba(245,230,200,.96));color:#251012;
+  box-shadow:0 0 0 6px #1a0709,0 0 0 8px var(--gold2),0 0 50px rgba(255,220,150,.25);animation:surge .4s both}
+@keyframes surge{from{opacity:0;transform:scale(.94)}}
+.tela .q{font-weight:800;font-size:clamp(18px,5.3vw,23px);line-height:1.25}
+.tela .q b{color:var(--red)}
+.tela img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:12px;background:#000;
+  box-shadow:inset 0 0 40px #000}
+.relogio{position:absolute;top:-30px;left:50%;margin-left:-28px;width:56px;height:56px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.relogio svg{transform:rotate(-90deg)}
+.relogio .n{position:absolute;inset:0;display:grid;place-items:center;font:400 24px/1 var(--cond);color:var(--cream)}
+.relogio .fundo{fill:#1a0709;stroke:#000;stroke-width:2}
+.relogio .arco{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;transition:stroke .3s}
+.relogio.urg .arco{stroke:var(--bad)}.relogio.urg{animation:bate .5s infinite}
+@keyframes bate{50%{transform:scale(1.08)}}
+.ops{display:grid;gap:10px}
+.op{position:relative;display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px 10px 10px;border-radius:14px;text-align:left;
+  font-weight:700;font-size:16px;line-height:1.2;color:var(--cream);
+  background:linear-gradient(180deg,rgba(60,16,22,.92),rgba(30,8,11,.92));border:2px solid rgba(244,201,93,.55);
+  box-shadow:0 5px 0 #0c0304,0 10px 18px rgba(0,0,0,.35);transition:transform .1s,box-shadow .1s,background .25s,border-color .25s,opacity .25s;animation:entra .35s both}
+.op:active{transform:translateY(3px);box-shadow:0 2px 0 #0c0304}
+.op .l{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font:400 21px/1 var(--cond);
+  background:radial-gradient(circle at 35% 30%,#ffe9a6,#d4a017 60%,#8a5a00);color:#3b1d00;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.op.ok{background:linear-gradient(180deg,#1f9a57,#0f5e33);border-color:#8affc0;box-shadow:0 0 0 3px rgba(47,210,122,.35),0 0 24px rgba(47,210,122,.6)}
+.op.no{background:linear-gradient(180deg,#b3202f,#6d0b16);border-color:#ff9aa4;animation:abana .4s}
+.op.apaga{opacity:.35}
+@keyframes abana{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.extra{font-size:12.5px;opacity:.85;text-align:center;min-height:16px;font-style:italic}
+.flut{position:fixed;z-index:20;font:400 44px/1 var(--cond);color:var(--gold);text-shadow:0 0 14px rgba(244,201,93,.8),0 3px 0 #6b3c00;pointer-events:none;animation:sobe 1.1s ease-out forwards}
+@keyframes sobe{from{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1;transform:scale(1.15)}to{opacity:0;transform:translateY(-90px)}}
+.carrega{display:none;position:fixed;inset:0;z-index:15;place-items:center;background:rgba(10,3,5,.55)}
+.carrega.on{display:grid}
+.bobine{width:66px;height:66px;border-radius:50%;border:6px solid var(--gold);position:relative;animation:roda 1s linear infinite;
+  background:radial-gradient(circle,#1a0709 0 7px,transparent 8px),radial-gradient(circle at 50% 22%,#1a0709 0 8px,transparent 9px),radial-gradient(circle at 50% 78%,#1a0709 0 8px,transparent 9px),radial-gradient(circle at 22% 50%,#1a0709 0 8px,transparent 9px),radial-gradient(circle at 78% 50%,#1a0709 0 8px,transparent 9px),#d4a017}
+@keyframes roda{to{transform:rotate(360deg)}}
+
+/* ---------- fim ---------- */
+.fim{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.fimtit{font:400 clamp(54px,18vw,86px)/1 var(--disp);color:var(--gold);text-shadow:0 0 22px rgba(244,201,93,.6),0 4px 0 #6b3c00;animation:surge .6s both}
+.estrelas{font-size:44px;letter-spacing:6px}
+.estrelas span{display:inline-block;filter:grayscale(1) brightness(.5);transform:scale(.6);transition:all .4s}
+.estrelas span.on{filter:none;transform:scale(1);text-shadow:0 0 16px rgba(255,210,80,.8)}
+.placa{width:min(100%,380px);border-radius:16px;padding:16px;background:rgba(0,0,0,.5);border:1px solid rgba(244,201,93,.45);backdrop-filter:blur(6px)}
+.placa .grande{font:400 64px/1 var(--cond);color:var(--cream)}
+.placa .linha{display:flex;justify-content:space-between;font-size:14px;padding:6px 2px;border-top:1px solid rgba(255,255,255,.08)}
+.placa .linha b{color:var(--gold)}
+.frase{font-weight:700;font-size:16px}
+
+/* ---------- ranking ---------- */
+.podio{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px auto 10px;width:min(100%,420px);height:200px}
+.deg{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.deg .who{font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deg .col{width:100%;border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;font:400 30px/1 var(--cond);
+  box-shadow:inset 0 0 20px rgba(0,0,0,.35);animation:cresce .7s both}
+@keyframes cresce{from{transform:scaleY(0);transform-origin:bottom}}
+.deg .col small{font:600 12px/1 Inter;margin-top:4px;opacity:.85}
+.d1 .col{height:140px;background:linear-gradient(#ffe38a,#c99410);color:#3b2400}
+.d2 .col{height:105px;background:linear-gradient(#f1f1f1,#9a9a9a);color:#222}
+.d3 .col{height:80px;background:linear-gradient(#f0b27a,#9c5a1f);color:#2b1303}
+.lista{flex:1;overflow-y:auto;width:min(100%,420px);margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+.lin{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.lin.eu{border-color:var(--gold);box-shadow:0 0 14px rgba(244,201,93,.3)}
+.lin .p{font:400 22px/1 var(--cond);width:28px;color:var(--gold)}
+.lin .n{flex:1;font-weight:700}
+.lin .s{font:400 20px/1 var(--cond)}
+.tit2{font:400 34px/1 var(--disp);color:var(--gold);text-align:center;margin-top:10px;text-shadow:0 0 12px rgba(244,201,93,.5)}
+.aviso{position:fixed;left:50%;bottom:calc(var(--bot) + 70px);transform:translateX(-50%);z-index:30;background:#2a0b10;border:1px solid var(--gold2);
+  padding:10px 14px;border-radius:12px;font-size:14px;max-width:90%;text-align:center;display:none}
+.aviso.on{display:block;animation:surge .3s both}
+</style>
+</head>
+<body>
+<div id="sala"><div class="feixe"></div><div class="cortina e"></div><div class="cortina d"></div><div class="sanefa"></div><div class="grao"></div></div>
+
+<!-- LOBBY -->
+<section class="ecra on" id="eLobby">
+  <div class="barra"><button class="circ" id="bSair" aria-label="Sair">✕</button><div class="flex1"></div><button class="circ" id="bSom" aria-label="Som">🔊</button><button class="circ" id="bRank" aria-label="Ranking">🏆</button></div>
+  <div class="letreiro" id="letreiro"><small>★ O CORVO APRESENTA ★</small><h1 id="titTxt">CINÉFILO<br>DO CORVO</h1><img id="titImg" alt="Cinéfilo do Corvo"></div>
+  <div class="anfitriao"><div class="ave" id="ave"></div><div class="balao" id="balao">Escolhe o teu bilhete. <b>10 perguntas</b> por sessão — quanto mais difícil, mais pontos.</div></div>
+  <div class="bilhetes" id="bilhetes"></div>
+</section>
+
+<!-- PERGUNTA -->
+<section class="ecra" id="eJogo">
+  <div class="barra"><button class="circ" id="bVoltar" aria-label="Voltar">✕</button><span class="chip" id="chip">🍿 PIPOCA</span><div class="flex1"></div><span class="pontos" id="soma">0 PTS</span></div>
+  <div class="fita" id="fita"></div>
+  <div class="palco">
+    <div class="tela" id="tela"><div class="relogio" id="rel"><svg viewBox="0 0 56 56" width="56" height="56"><circle class="fundo" cx="28" cy="28" r="25"/><circle class="arco" id="arco" cx="28" cy="28" r="21" stroke-dasharray="132" stroke-dashoffset="0"/></svg><div class="n" id="relN">20</div></div>
+      <img id="qimg" alt="" style="display:none"><div class="q" id="qtxt"></div></div>
+    <div class="ops" id="ops"></div>
+    <div class="extra" id="extra"></div>
+  </div>
+</section>
+
+<!-- FIM -->
+<section class="ecra" id="eFim">
+  <div class="fim">
+    <div class="fimtit">FIM</div>
+    <div class="estrelas" id="estr"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <div class="frase" id="frase"></div>
+    <div class="placa">
+      <div class="grande" id="fCertas">0/10</div>
+      <div class="linha"><span>Pontos nesta sessão</span><b id="fPts">+0</b></div>
+      <div class="linha"><span>Total</span><b id="fTot">0</b></div>
+      <div class="linha"><span>Lugar no ranking</span><b id="fPos">—</b></div>
+      <div class="linha"><span>Melhor sessão neste nível</span><b id="fBest">—</b></div>
+    </div>
+  </div>
+  <div class="rodape"><button class="btn" id="bOutra">🔁 OUTRA</button><button class="btn esc" id="bBil">🎟️ BILHETES</button></div>
+  <div class="rodape"><button class="btn esc" id="bRank2">🏆 RANKING</button></div>
+</section>
+
+<!-- RANKING -->
+<section class="ecra" id="eRank">
+  <div class="barra"><button class="circ" id="bRankX" aria-label="Voltar">←</button><div class="flex1"></div></div>
+  <div class="tit2">RANKING</div>
+  <div class="podio" id="podio"></div>
+  <div class="lista" id="lista"></div>
+</section>
+
+<div class="carrega" id="carrega"><div class="bobine"></div></div>
+<div class="aviso" id="aviso"></div>
+
+<script>
+(function () {
+'use strict';
+const API = 'https://rxbot-production-0047.up.railway.app';
+const $ = id => document.getElementById(id);
+const TG = (() => {
+  try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) return Telegram.WebApp; } catch (e) {}
+  try { if (parent !== window && parent.Telegram && parent.Telegram.WebApp && parent.Telegram.WebApp.initData) return parent.Telegram.WebApp; } catch (e) {}
+  try { return window.Telegram && Telegram.WebApp; } catch (e) { return null; }
+})();
+const EM_IFRAME = (() => { try { return parent !== window; } catch (e) { return true; } })();
+const DEMO = !(TG && TG.initData);
+const NIV = {
+  '1': { e: '🍿', est: 1, txt: 'Os grandes êxitos' }, '2': { e: '🎞️', est: 2, txt: 'Para quem vê muito cinema' },
+  '3': { e: '🎬', est: 3, txt: 'Clássicos e filmes menos vistos' }, '4': { e: '🏆', est: 4, txt: 'Cinema de autor · equipa técnica' },
+  '5': { e: '👑', est: 5, txt: 'Obscuros, originais, anos colados' }, 'pt': { e: '🇵🇹', est: 3, txt: 'Filmes, realizadores e atores' }
+};
+let INFO = null, Q = null, NIVEL = '1', TIMER = null, T0 = 0, BLOQ = false, SEQ = 0;
+let SOM = true; try { SOM = localStorage.getItem('cine_som') !== '0'; } catch (e) {}
+
+/* ---------- Telegram ---------- */
+try { if (TG) { TG.ready(); TG.expand(); if (!EM_IFRAME && TG.requestFullscreen && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) TG.requestFullscreen(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } } catch (e) {}
+const vib = (t) => { try { const h = TG && TG.HapticFeedback; if (!h) return; if (t === 'ok' || t === 'no') h.notificationOccurred(t === 'ok' ? 'success' : 'error'); else h.impactOccurred(t || 'light'); } catch (e) {} };
+
+/* ---------- imagens do Gemini (opcionais) ---------- */
+function testaImg(src, ok) { const i = new Image(); i.onload = () => ok(i); i.src = src; }
+testaImg('cinema/fundo.jpg', () => $('sala').classList.add('foto'));
+testaImg('cinema/titulo.png', i => { $('titImg').src = i.src; $('titImg').style.display = 'block'; $('titTxt').style.display = 'none'; $('letreiro').querySelector('small').style.display = 'none'; $('letreiro').style.background = 'none'; $('letreiro').style.border = '0'; $('letreiro').style.boxShadow = 'none'; $('letreiro').classList.add('img'); });
+const AVE_SVG = '<svg viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="26" ry="5" fill="rgba(0,0,0,.35)"/><path d="M28 70 Q22 40 46 32 Q70 26 76 50 Q80 72 60 84 L40 86 Q30 82 28 70Z" fill="#141018"/><path d="M60 84 L70 92 L56 90Z M40 86 L34 94 L46 90Z" fill="#141018"/><circle cx="58" cy="40" r="14" fill="#1b1622"/><path d="M70 40 L92 46 L70 49Z" fill="#d9a441"/><circle cx="62" cy="37" r="3.4" fill="#fff"/><circle cx="63" cy="37" r="1.7" fill="#000"/><path d="M44 30 Q56 8 76 22 Q66 24 64 30Z" fill="#c8102e"/><circle cx="78" cy="22" r="5" fill="#fff"/><path d="M44 30 Q60 24 66 31" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M42 52 Q58 58 70 50 L70 58 Q56 64 42 60Z" fill="#c8102e"/><path d="M47 54 L47 61 M53 56 L53 63 M59 55 L59 62 M65 53 L65 60" stroke="#1f7a3a" stroke-width="3"/><path d="M60 60 L64 76 L58 76Z" fill="#c8102e"/></svg>';
+$('ave').innerHTML = AVE_SVG;
+testaImg('cinema/corvo.png', i => { $('ave').innerHTML = ''; $('ave').appendChild(i); });
+
+/* ---------- som (sintetizado, sem ficheiros) ---------- */
+let AC = null;
+function tom(f, d, tipo, vol, quando) {
+  if (!SOM) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + (quando || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const somClick = () => tom(660, .06, 'triangle', .08);
+const somOk = () => { tom(523, .12, 'triangle', .14); tom(659, .12, 'triangle', .14, .09); tom(784, .25, 'triangle', .14, .18); };
+const somNo = () => { tom(180, .28, 'sawtooth', .08); tom(140, .32, 'sawtooth', .07, .08); };
+const somTick = () => tom(1200, .04, 'square', .04);
+const somFim = () => [523, 659, 784, 1046].forEach((f, i) => tom(f, .35, 'triangle', .12, i * .14));
+function atualizaSom() { $('bSom').textContent = SOM ? '🔊' : '🔇'; }
+atualizaSom();
+$('bSom').onclick = () => { SOM = !SOM; try { localStorage.setItem('cine_som', SOM ? '1' : '0'); } catch (e) {} atualizaSom(); somClick(); };
+
+/* ---------- servidor ---------- */
+async function api(acao, extra) {
+  if (DEMO) return demo(acao, extra || {});
+  const r = await fetch(API + '/api/quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ initData: TG.initData, acao }, extra || {})) });
+  const d = await r.json().catch(() => ({ ok: false }));
+  if (!d.ok) throw new Error(d.erro || 'Falha de ligação');
+  return d;
+}
+function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3200); }
+function carrega(on) { $('carrega').classList.toggle('on', !!on); }
+
+/* ---------- ecras ---------- */
+function mostra(id) { document.querySelectorAll('.ecra').forEach(e => e.classList.toggle('on', e.id === id)); }
+
+function lobby() {
+  pararRelogio(); mostra('eLobby');
+  const box = $('bilhetes'); box.innerHTML = '';
+  const nivs = INFO ? INFO.niveis : [['1', '🍿 Pipoca', 1, 25], ['2', '🎞️ Cinéfilo', 2, 20], ['3', '🎬 Realizador', 4, 18], ['4', '🏆 Crítico', 7, 15], ['5', '👑 Lenda', 12, 12], ['pt', '🇵🇹 Cinema Português', 4, 20]].map(a => ({ k: a[0], nome: a[1], pts: a[2], seg: a[3] }));
+  nivs.forEach((n, i) => {
+    const m = NIV[n.k] || { e: '🎬', est: 1, txt: '' };
+    const best = INFO && INFO.eu && INFO.eu.best ? INFO.eu.best[n.k] : undefined;
+    const b = document.createElement('button'); b.className = 'bil'; b.dataset.k = n.k; b.style.animationDelay = (i * 0.06) + 's';
+    const nomeLimpo = n.nome.replace(/^\S+\s/, '');
+    b.innerHTML = '<div class="canhoto">' + m.e + '<i>ENTRADA</i></div><div class="corpo"><div class="nome"></div><div class="meta"><span class="est">' +
+      '★'.repeat(m.est) + '<span style="opacity:.3">' + '★'.repeat(5 - m.est) + '</span></span><span>⏱️ ' + n.seg + ' s</span></div><div class="meta"></div></div>' +
+      '<div class="pts"><b>' + n.pts + '</b><span>' + (n.pts === 1 ? 'PONTO' : 'PONTOS') + '</span></div>' + (best !== undefined ? '<div class="rec">RECORDE ' + best + '/10</div>' : '');
+    b.querySelector('.nome').textContent = nomeLimpo.toUpperCase();
+    b.querySelectorAll('.meta')[1].textContent = m.txt;
+    b.onclick = () => { somClick(); vib('medium'); comecar(n.k); };
+    box.appendChild(b);
+  });
+  if (DEMO) $('balao').innerHTML = 'Modo <b>demonstração</b>: abre pelo Telegram para contar pontos.';
+  else if (INFO && INFO.eu) $('balao').innerHTML = INFO.eu.pts ? 'Tens <b>' + INFO.eu.pts + ' pontos</b>. Escolhe o bilhete e bate o teu recorde!' : 'Escolhe o teu bilhete. <b>10 perguntas</b> por sessão — quanto mais difícil, mais pontos.';
+}
+
+async function comecar(k) {
+  NIVEL = k; SEQ = 0; carrega(true);
+  try { const d = await api('nova', { nivel: k }); carrega(false); montarFita(); mostrarPergunta(d.q); }
+  catch (e) { carrega(false); aviso(e.message || 'Não consegui começar.'); }
+}
+
+function montarFita() { const f = $('fita'); f.innerHTML = ''; for (let i = 0; i < 10; i++) { const d = document.createElement('div'); d.className = 'fot'; f.appendChild(d); } }
+function marcaFita(n, cls) { const f = $('fita').children[n - 1]; if (f) { f.classList.remove('ag'); if (cls) f.classList.add(cls); } }
+
+function mostrarPergunta(q) {
+  Q = q; BLOQ = false; mostra('eJogo');
+  $('chip').textContent = (NIV[q.nivel] ? NIV[q.nivel].e + ' ' : '') + q.nome_nivel.replace(/^\S+\s/, '').toUpperCase();
+  $('soma').textContent = q.soma + ' PTS';
+  const f = $('fita').children[q.n - 1]; if (f) f.classList.add('ag');
+  const tela = $('tela'); tela.style.animation = 'none'; void tela.offsetWidth; tela.style.animation = '';
+  const img = $('qimg');
+  if (q.foto) { img.style.display = 'block'; img.src = q.foto; } else { img.style.display = 'none'; img.removeAttribute('src'); }
+  $('qtxt').innerHTML = q.txt;   // texto do servidor (titulos ja escapados)
+  $('extra').textContent = '';
+  const ops = $('ops'); ops.innerHTML = '';
+  q.ops.forEach((o, i) => {
+    const b = document.createElement('button'); b.className = 'op'; b.style.animationDelay = (0.05 + i * 0.06) + 's';
+    b.innerHTML = '<span class="l">' + 'ABCD'[i] + '</span><span class="t"></span>'; b.querySelector('.t').textContent = o;
+    b.onclick = () => responder(i, b); ops.appendChild(b);
+  });
+  iniciarRelogio(q.seg);
+}
+
+function iniciarRelogio(seg) {
+  pararRelogio(); T0 = performance.now(); const rel = $('rel'), arco = $('arco'), n = $('relN'); let ultimo = -1;
+  rel.classList.remove('urg');
+  const passo = () => {
+    const resta = Math.max(0, seg - (performance.now() - T0) / 1000);
+    arco.style.strokeDashoffset = (132 * (1 - resta / seg)).toFixed(1);
+    const s = Math.ceil(resta); n.textContent = s;
+    if (resta <= 5) { rel.classList.add('urg'); if (s !== ultimo && s > 0) { somTick(); vib('light'); } }
+    ultimo = s;
+    if (resta <= 0) { pararRelogio(); responder(-1, null); return; }
+    TIMER = requestAnimationFrame(passo);
+  };
+  TIMER = requestAnimationFrame(passo);
+}
+function pararRelogio() { if (TIMER) cancelAnimationFrame(TIMER); TIMER = null; }
+
+async function responder(i, btn) {
+  if (BLOQ || !Q) return; BLOQ = true; pararRelogio();
+  if (btn) { somClick(); vib('medium'); btn.style.borderColor = '#fff'; }
+  let r;
+  try { r = await api('resp', { qid: Q.qid, i }); }
+  catch (e) { aviso(e.message || 'Falhou a ligação.'); BLOQ = false; lobby(); return; }
+  const bts = [...$('ops').children];
+  bts.forEach((b, k) => { if (k === r.certa) b.classList.add('ok'); else if (k === i) b.classList.add('no'); else b.classList.add('apaga'); });
+  if (r.estado === 'certo') {
+    SEQ++; somOk(); vib('ok'); marcaFita(Q.n, 'ok');
+    flutua('+' + r.ganhou + (SEQ >= 3 ? '  🔥' + SEQ : ''), btn);
+  } else { SEQ = 0; somNo(); vib('no'); marcaFita(Q.n, 'no'); if (r.estado === 'tempo') aviso('⏱️ Tempo esgotado!'); }
+  $('soma').textContent = r.soma + ' PTS';
+  if (r.extra) $('extra').textContent = r.extra;
+  setTimeout(() => { if (r.fim) fim(r.fim); else if (r.q) mostrarPergunta(r.q); }, r.extra ? 2300 : 1400);
+}
+
+function flutua(t, el) {
+  const d = document.createElement('div'); d.className = 'flut'; d.textContent = t;
+  const b = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 30, top: innerHeight / 2, width: 60 };
+  d.style.left = (b.left + b.width / 2 - 40) + 'px'; d.style.top = (b.top - 10) + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1200);
+}
+
+function fim(f) {
+  mostra('eFim'); somFim(); vib('ok');
+  const est = f.certas >= 10 ? 3 : f.certas >= 7 ? 2 : f.certas >= 4 ? 1 : 0;
+  [...$('estr').children].forEach((s, i) => { s.classList.remove('on'); setTimeout(() => { if (i < est) { s.classList.add('on'); tom(880 + i * 220, .2, 'triangle', .1); } }, 500 + i * 350); });
+  $('frase').textContent = f.certas === 10 ? '👑 Sessão perfeita! O Corvo tira o chapéu.' : f.certas >= 8 ? '🔥 Grande cinéfilo!' : f.certas >= 5 ? '👍 Nada mal, nada mal.' : '🎞️ Há que ver mais filmes…';
+  let c = 0; const alvo = f.certas; const el = $('fCertas'); el.textContent = '0/' + f.total;
+  const int = setInterval(() => { c++; el.textContent = Math.min(c, alvo) + '/' + f.total; if (c >= alvo) clearInterval(int); }, 90);
+  $('fPts').textContent = '+' + f.pts; $('fTot').textContent = f.total_pts + ' pts';
+  $('fPos').textContent = f.pos ? f.pos + 'º' : '—'; $('fBest').textContent = f.best + '/' + f.total;
+  if (INFO && INFO.eu) { INFO.eu.pts = f.total_pts; INFO.eu.best = INFO.eu.best || {}; INFO.eu.best[f.nivel] = f.best; }
+}
+
+async function ranking() {
+  mostra('eRank'); const pod = $('podio'), lst = $('lista'); pod.innerHTML = ''; lst.innerHTML = '<div style="text-align:center;opacity:.7">A carregar…</div>';
+  let d; try { d = await api('rank'); } catch (e) { lst.innerHTML = ''; aviso(e.message); return; }
+  const top = d.top || []; lst.innerHTML = '';
+  [[1, 'd2'], [0, 'd1'], [2, 'd3']].forEach(([i, c]) => {
+    const p = top[i]; const g = document.createElement('div'); g.className = 'deg ' + c;
+    g.innerHTML = '<div class="who"></div><div class="col">' + (i + 1) + '<small></small></div>';
+    g.querySelector('.who').textContent = p ? p.n : '—'; g.querySelector('small').textContent = p ? p.pts + ' pts' : '';
+    pod.appendChild(g);
+  });
+  top.slice(3).forEach((p, k) => {
+    const l = document.createElement('div'); l.className = 'lin' + (p.eu ? ' eu' : '');
+    l.innerHTML = '<span class="p">' + (k + 4) + '</span><span class="n"></span><span class="s">' + p.pts + '</span>';
+    l.querySelector('.n').textContent = p.n; lst.appendChild(l);
+  });
+  if (!top.length) lst.innerHTML = '<div style="text-align:center;opacity:.8">Ainda ninguém pontuou. Sê o primeiro!</div>';
+}
+
+/* ---------- botoes ---------- */
+$('bRank').onclick = () => { somClick(); ranking(); };
+$('bRank2').onclick = () => { somClick(); ranking(); };
+$('bRankX').onclick = () => { somClick(); lobby(); };
+$('bOutra').onclick = () => { somClick(); comecar(NIVEL); };
+$('bBil').onclick = () => { somClick(); lobby(); };
+$('bVoltar').onclick = () => { somClick(); if (confirm('Sair desta sessão? Os pontos desta sessão perdem-se.')) lobby(); };
+$('bSair').onclick = () => {
+  somClick();
+  if (EM_IFRAME) { try { parent.postMessage({ cinema: 'exit' }, '*'); } catch (e) {} }
+  else if (TG && TG.close) TG.close();
+};
+try { if (TG && TG.BackButton && !EM_IFRAME) { TG.BackButton.show(); TG.BackButton.onClick(() => { if ($('eLobby').classList.contains('on')) TG.close(); else lobby(); }); } } catch (e) {}
+
+/* ---------- modo demonstracao (fora do Telegram, sem pontos) ---------- */
+const DQ = [
+  { txt: '📅 Em que ano estreou <b>O Padrinho</b>?', ops: ['1972', '1975', '1969', '1978'], certa: 0, extra: '' },
+  { txt: '🎬 Quem realizou <b>Pulp Fiction</b> (1994)?', ops: ['Martin Scorsese', 'Quentin Tarantino', 'David Fincher', 'Guy Ritchie'], certa: 1, extra: '' },
+  { txt: '⭐ Qual destes tem a nota mais alta no TMDB?', ops: ['Titanic', 'Avatar', 'Os Condenados de Shawshank', 'Gladiador'], certa: 2, extra: 'Shawshank 8.7 · Gladiador 8.2 · Titanic 7.9 · Avatar 7.6' },
+  { txt: '🎭 Quem entra em <b>Aniki-Bóbó</b> (1942)?', ops: ['Nascimento Fernandes', 'Vasco Santana', 'António Silva', 'Beatriz Costa'], certa: 0, extra: '' },
+  { txt: '⏳ Qual destes estreou primeiro?', ops: ['Casablanca', 'Vertigo', 'Psycho', 'Ben-Hur'], certa: 0, extra: 'Casablanca 1942 · Vertigo 1958 · Ben-Hur 1959 · Psycho 1960' },
+];
+let DS = null;
+function demo(acao, x) {
+  return new Promise(res => setTimeout(() => {
+    const NV = { '1': ['🍿 Pipoca', 1, 25], '2': ['🎞️ Cinéfilo', 2, 20], '3': ['🎬 Realizador', 4, 18], '4': ['🏆 Crítico', 7, 15], '5': ['👑 Lenda', 12, 12], 'pt': ['🇵🇹 Cinema Português', 4, 20] };
+    const pub = () => { const q = DQ[(DS.n - 1) % DQ.length]; const nv = NV[DS.nivel]; return { qid: 'd' + DS.n, n: DS.n, total: 10, txt: q.txt, foto: null, ops: q.ops, seg: nv[2], pts: nv[1], nivel: DS.nivel, nome_nivel: nv[0], certas: DS.c, soma: DS.p }; };
+    if (acao === 'info') return res({ ok: true, eu: { pts: 0, best: {} }, niveis: Object.entries(NV).map(([k, v]) => ({ k, nome: v[0], pts: v[1], seg: v[2] })) });
+    if (acao === 'rank') return res({ ok: true, top: [{ n: 'Ana', pts: 312 }, { n: 'Rui', pts: 250 }, { n: 'Marta', pts: 198 }, { n: 'Tu', pts: 40, eu: true }] });
+    if (acao === 'nova') { DS = { nivel: x.nivel, n: 1, c: 0, p: 0 }; return res({ ok: true, q: pub() }); }
+    if (acao === 'resp') {
+      const q = DQ[(DS.n - 1) % DQ.length], pts = NV[DS.nivel][1], ok = x.i === q.certa;
+      if (ok) { DS.c++; DS.p += pts; }
+      const r = { ok: true, estado: x.i < 0 ? 'tempo' : ok ? 'certo' : 'errado', certa: q.certa, ganhou: ok ? pts : 0, extra: q.extra, certas: DS.c, soma: DS.p };
+      if (DS.n >= 10) r.fim = { certas: DS.c, total: 10, pts: DS.p, total_pts: DS.p, pos: 0, best: DS.c, nivel: DS.nivel, nome_nivel: NV[DS.nivel][0] };
+      else { DS.n++; r.q = pub(); }
+      return res(r);
+    }
+    res({ ok: false });
+  }, 250));
+}
+
+/* ---------- arranque ---------- */
+(async () => { lobby(); try { INFO = await api('info'); lobby(); } catch (e) { if (!DEMO) aviso('Não consegui falar com o Corvo. Tenta daqui a pouco.'); } })();
+})();
+</script>
+</body>
+</html>
