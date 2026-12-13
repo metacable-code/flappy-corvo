@@ -350,9 +350,51 @@ const somOk = () => { tom(523, .12, 'triangle', .14); tom(659, .12, 'triangle', 
 const somNo = () => { tom(180, .28, 'sawtooth', .08); tom(140, .32, 'sawtooth', .07, .08); };
 const somTick = () => tom(1200, .04, 'square', .04);
 const somFim = () => [523, 659, 784, 1046].forEach((f, i) => tom(f, .35, 'triangle', .12, i * .14));
+/* SONS_OK: efeitos e música em cinema/sons/ (Pixabay/Freesound, licença livre). Se algum faltar, usa o som sintetizado. */
+const SONS = ['ding', 'erro', 'wilhelm', 'projetor', 'claquete', 'relogio', 'sequencia', 'rufar', 'fanfarra', 'trombone', 'aplausos', 'ovacao', 'ragtime', 'musica'];
+const VOL = { musica: .22, relogio: .5, projetor: .6, rufar: .7 };
+const BUF = {}; let SONS_PEDIDOS = false, MUS = null, TIC = null;
+function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; }
+function carregarSons() {
+  if (SONS_PEDIDOS || !ac()) return; SONS_PEDIDOS = true;
+  SONS.forEach(n => fetch('cinema/sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(b => new Promise((ok, ko) => AC.decodeAudioData(b, ok, ko))).then(buf => { BUF[n] = buf; if (n === 'musica') musicaLiga(); }).catch(() => {}));
+}
+function tocar(n, alt, opc) {
+  if (!SOM) return null;
+  const buf = BUF[n];
+  if (!buf || !ac()) { if (alt) alt(); return null; }
+  try {
+    const src = AC.createBufferSource(), g = AC.createGain();
+    src.buffer = buf; src.loop = !!(opc && opc.loop);
+    g.gain.value = (opc && opc.vol) || VOL[n] || .9;
+    src.connect(g); g.connect(AC.destination); src.start();
+    return { src, g };
+  } catch (e) { return null; }
+}
+function parar(t, fade) {
+  if (!t) return;
+  try { const now = AC.currentTime; t.g.gain.setTargetAtTime(0, now, (fade || .15) / 3); t.src.stop(now + (fade || .15) + .05); } catch (e) {}
+}
+function musicaLiga() {
+  if (MUS || !SOM || !BUF.musica) return;
+  if (!$('eLobby').classList.contains('on') && !$('eRank').classList.contains('on') && !$('eFim').classList.contains('on')) return;
+  MUS = tocar('musica', null, { loop: true });
+  if (MUS) { MUS.g.gain.value = 0; MUS.g.gain.setTargetAtTime(VOL.musica, AC.currentTime, .6); }
+}
+function musicaDesliga() { parar(MUS, .8); MUS = null; }
+function relogioPara() { parar(TIC, .1); TIC = null; }
+let PRIMEIRO_TOQUE = true;
+document.addEventListener('pointerdown', () => {
+  carregarSons();
+  if (PRIMEIRO_TOQUE) { PRIMEIRO_TOQUE = false; setTimeout(() => { tocar('projetor'); setTimeout(musicaLiga, 1800); }, 350); }
+}, { capture: true });
 function atualizaSom() { $('bSom').textContent = SOM ? '🔊' : '🔇'; }
 atualizaSom();
-$('bSom').onclick = () => { SOM = !SOM; try { localStorage.setItem('cine_som', SOM ? '1' : '0'); } catch (e) {} atualizaSom(); somClick(); };
+$('bSom').onclick = () => {
+  SOM = !SOM; try { localStorage.setItem('cine_som', SOM ? '1' : '0'); } catch (e) {} atualizaSom();
+  if (SOM) { somClick(); musicaLiga(); } else { musicaDesliga(); relogioPara(); }
+};
 
 /* ---------- servidor ---------- */
 async function api(acao, extra) {
@@ -367,7 +409,11 @@ function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on
 function carrega(on) { $('carrega').classList.toggle('on', !!on); }
 
 /* ---------- ecras ---------- */
-function mostra(id) { document.querySelectorAll('.ecra').forEach(e => e.classList.toggle('on', e.id === id)); }
+function mostra(id) {
+  document.querySelectorAll('.ecra').forEach(e => e.classList.toggle('on', e.id === id));
+  if (id === 'eJogo') musicaDesliga(); else setTimeout(musicaLiga, id === 'eFim' ? 6500 : 300);
+  if (id !== 'eJogo') relogioPara();
+}
 
 function lobby() {
   pararRelogio(); mostra('eLobby');
@@ -391,7 +437,7 @@ function lobby() {
 }
 
 async function comecar(k) {
-  NIVEL = k; SEQ = 0; carrega(true);
+  NIVEL = k; SEQ = 0; carrega(true); tocar('claquete');
   try { const d = await api('nova', { nivel: k }); carrega(false); montarFita(); mostrarPergunta(d.q); }
   catch (e) { carrega(false); aviso(e.message || 'Não consegui começar.'); }
 }
@@ -426,7 +472,7 @@ function iniciarRelogio(seg) {
     const resta = Math.max(0, seg - (performance.now() - T0) / 1000);
     arco.style.strokeDashoffset = (132 * (1 - resta / seg)).toFixed(1);
     const s = Math.ceil(resta); n.textContent = s;
-    if (resta <= 5) { rel.classList.add('urg'); if (s !== ultimo && s > 0) { somTick(); vib('light'); } }
+    if (resta <= 5) { rel.classList.add('urg'); if (s !== ultimo && s > 0) { if (!TIC) TIC = tocar('relogio', somTick); else if (!BUF.relogio) somTick(); vib('light'); } }
     ultimo = s;
     if (resta <= 0) { pararRelogio(); responder(-1, null); return; }
     TIMER = requestAnimationFrame(passo);
@@ -436,7 +482,7 @@ function iniciarRelogio(seg) {
 function pararRelogio() { if (TIMER) cancelAnimationFrame(TIMER); TIMER = null; }
 
 async function responder(i, btn) {
-  if (BLOQ || !Q) return; BLOQ = true; pararRelogio();
+  if (BLOQ || !Q) return; BLOQ = true; pararRelogio(); relogioPara();
   if (btn) { somClick(); vib('medium'); btn.style.borderColor = '#fff'; }
   let r;
   try { r = await api('resp', { qid: Q.qid, i }); }
@@ -444,9 +490,14 @@ async function responder(i, btn) {
   const bts = [...$('ops').children];
   bts.forEach((b, k) => { if (k === r.certa) b.classList.add('ok'); else if (k === i) b.classList.add('no'); else b.classList.add('apaga'); });
   if (r.estado === 'certo') {
-    SEQ++; somOk(); vib('ok'); marcaFita(Q.n, 'ok');
+    SEQ++; tocar('ding', somOk); if (SEQ >= 3) setTimeout(() => tocar('sequencia'), 250); vib('ok'); marcaFita(Q.n, 'ok');
     flutua('+' + r.ganhou + (SEQ >= 3 ? '  🔥' + SEQ : ''), btn);
-  } else { SEQ = 0; somNo(); vib('no'); marcaFita(Q.n, 'no'); if (r.estado === 'tempo') aviso('⏱️ Tempo esgotado!'); }
+  } else {
+    SEQ = 0; vib('no'); marcaFita(Q.n, 'no');
+    if (r.estado === 'tempo') { tocar('wilhelm', somNo); aviso('⏱️ Tempo esgotado!'); }
+    else if (Math.random() < 0.1) tocar('wilhelm', somNo);   // de vez em quando, de surpresa
+    else tocar('erro', somNo);
+  }
   $('soma').textContent = r.soma + ' PTS';
   if (r.extra) $('extra').textContent = r.extra;
   setTimeout(() => { if (r.fim) fim(r.fim); else if (r.q) mostrarPergunta(r.q); }, r.extra ? 2300 : 1400);
@@ -460,9 +511,21 @@ function flutua(t, el) {
 }
 
 function fim(f) {
-  mostra('eFim'); somFim(); vib('ok');
+  mostra('eFim');
+  [...$('estr').children].forEach(s => s.classList.remove('on'));
+  $('fCertas').textContent = '…'; $('frase').textContent = '🥁';
+  const espera = BUF.rufar && SOM ? 2200 : 300;
+  tocar('rufar');
+  setTimeout(() => revela(f), espera);
+}
+function revela(f) {
+  vib('ok');
+  if (f.certas >= 10) { tocar('ragtime', somFim); setTimeout(() => tocar('ovacao'), 400); }
+  else if (f.certas >= 8) { tocar('fanfarra', somFim); setTimeout(() => tocar('aplausos'), 900); }
+  else if (f.certas >= 5) tocar('fanfarra', somFim);
+  else tocar('trombone', somNo);
   const est = f.certas >= 10 ? 3 : f.certas >= 7 ? 2 : f.certas >= 4 ? 1 : 0;
-  [...$('estr').children].forEach((s, i) => { s.classList.remove('on'); setTimeout(() => { if (i < est) { s.classList.add('on'); tom(880 + i * 220, .2, 'triangle', .1); } }, 500 + i * 350); });
+  [...$('estr').children].forEach((s, i) => { setTimeout(() => { if (i < est) { s.classList.add('on'); if (!BUF.fanfarra) tom(880 + i * 220, .2, 'triangle', .1); } }, 300 + i * 350); });
   $('frase').textContent = f.certas === 10 ? '👑 Sessão perfeita! O Corvo tira o chapéu.' : f.certas >= 8 ? '🔥 Grande cinéfilo!' : f.certas >= 5 ? '👍 Nada mal, nada mal.' : '🎞️ Há que ver mais filmes…';
   let c = 0; const alvo = f.certas; const el = $('fCertas'); el.textContent = '0/' + f.total;
   const int = setInterval(() => { c++; el.textContent = Math.min(c, alvo) + '/' + f.total; if (c >= alvo) clearInterval(int); }, 90);
@@ -499,6 +562,7 @@ $('bVoltar').onclick = () => { somClick(); if (confirm('Sair desta sessão? Os p
 $('bSair').onclick = () => {
   somClick();
   largarTelegram();
+  musicaDesliga(); relogioPara();
   if (EM_IFRAME) { try { parent.postMessage({ cinema: 'exit' }, '*'); } catch (e) {} }
   else if (TG && TG.close) TG.close();
 };
