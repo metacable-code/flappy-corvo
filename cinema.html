@@ -12,8 +12,8 @@
 :root{
   --gold:#f4c95d; --gold2:#b8860b; --red:#8b0f1a; --red2:#4a050b; --ink:#120709; --cream:#fff4dc;
   --ok:#2fd27a; --bad:#ff4d5e;
-  --top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px), 10px);
-  --bot: max(env(safe-area-inset-bottom), 12px);
+  --top: max(env(safe-area-inset-top), var(--tgtop, 0px), 10px);
+  --bot: max(env(safe-area-inset-bottom), var(--tgbot, 0px), 12px);
   --disp: 'Limelight','Anton','Bebas Neue',Impact,serif;
   --cond: 'Bebas Neue','Anton',Impact,sans-serif;
 }
@@ -274,7 +274,31 @@ let INFO = null, Q = null, NIVEL = '1', TIMER = null, T0 = 0, BLOQ = false, SEQ 
 let SOM = true; try { SOM = localStorage.getItem('cine_som') !== '0'; } catch (e) {}
 
 /* ---------- Telegram ---------- */
-try { if (TG) { TG.ready(); TG.expand(); if (!EM_IFRAME && TG.requestFullscreen && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) TG.requestFullscreen(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } } catch (e) {}
+/* ECRA_INTEIRO_OK: pede ecrã inteiro ao Telegram (também quando está dentro do menu dos Jogos do Corvo, num iframe)
+   e afasta o conteúdo dos botões do Telegram que ficam por cima (zona segura). */
+function versao8() { try { return !TG.isVersionAtLeast || TG.isVersionAtLeast('8.0'); } catch (e) { return false; } }
+function ecraInteiro() { try { if (TG && TG.requestFullscreen && versao8() && !TG.isFullscreen) TG.requestFullscreen(); } catch (e) {} }
+function zonaSegura() {
+  try {
+    const a = (TG && TG.safeAreaInset) || {}, c = (TG && TG.contentSafeAreaInset) || {};
+    const r = document.documentElement.style;
+    r.setProperty('--tgtop', ((a.top || 0) + (c.top || 0)) + 'px');
+    r.setProperty('--tgbot', ((a.bottom || 0) + (c.bottom || 0)) + 'px');
+  } catch (e) {}
+}
+const EVENTOS = ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged'];
+try {
+  if (TG) {
+    TG.ready(); TG.expand();
+    if (TG.disableVerticalSwipes) TG.disableVerticalSwipes();
+    EVENTOS.forEach(ev => { try { TG.onEvent(ev, zonaSegura); } catch (e) {} });
+    ecraInteiro(); zonaSegura(); setTimeout(zonaSegura, 400); setTimeout(zonaSegura, 1200);
+  }
+} catch (e) {}
+function largarTelegram() {   // ao sair: tira o ecrã inteiro para o menu dos jogos voltar ao normal
+  try { EVENTOS.forEach(ev => { try { TG.offEvent(ev, zonaSegura); } catch (e) {} }); } catch (e) {}
+  try { if (TG && TG.isFullscreen && TG.exitFullscreen) TG.exitFullscreen(); } catch (e) {}
+}
 const vib = (t) => { try { const h = TG && TG.HapticFeedback; if (!h) return; if (t === 'ok' || t === 'no') h.notificationOccurred(t === 'ok' ? 'success' : 'error'); else h.impactOccurred(t || 'light'); } catch (e) {} };
 
 /* ---------- imagens do Gemini (opcionais) ---------- */
@@ -335,7 +359,7 @@ function lobby() {
       '<div class="pts"><b>' + n.pts + '</b><span>' + (n.pts === 1 ? 'PONTO' : 'PONTOS') + '</span></div>' + (best !== undefined ? '<div class="rec">RECORDE ' + best + '/10</div>' : '');
     b.querySelector('.nome').textContent = nomeLimpo.toUpperCase();
     b.querySelectorAll('.meta')[1].textContent = m.txt;
-    b.onclick = () => { somClick(); vib('medium'); comecar(n.k); };
+    b.onclick = () => { somClick(); vib('medium'); ecraInteiro(); comecar(n.k); };
     box.appendChild(b);
   });
   if (DEMO) $('balao').innerHTML = 'Modo <b>demonstração</b>: abre pelo Telegram para contar pontos.';
@@ -449,6 +473,7 @@ $('bBil').onclick = () => { somClick(); lobby(); };
 $('bVoltar').onclick = () => { somClick(); if (confirm('Sair desta sessão? Os pontos desta sessão perdem-se.')) lobby(); };
 $('bSair').onclick = () => {
   somClick();
+  largarTelegram();
   if (EM_IFRAME) { try { parent.postMessage({ cinema: 'exit' }, '*'); } catch (e) {} }
   else if (TG && TG.close) TG.close();
 };
